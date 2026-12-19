@@ -1,0 +1,219 @@
+{
+  "updated": "Dec 19, 2026 at 9:25 AM ET",
+  "demo": false,
+  "scanned": 514,
+  "skipped": 4,
+  "closest_to_breakout": [
+    {
+      "symbol": "PCG",
+      "readiness": 91.5
+    },
+    {
+      "symbol": "MOS",
+      "readiness": 91.1
+    },
+    {
+      "symbol": "UDR",
+      "readiness": 89.7
+    },
+    {
+      "symbol": "BSX",
+      "readiness": 89.5
+    },
+    {
+      "symbol": "PTC",
+      "readiness": 87.9
+    },
+    {
+      "symbol": "TMO",
+      "readiness": 86.5
+    },
+    {
+      "symbol": "SCHW",
+      "readiness": 86.4
+    },
+    {
+      "symbol": "PLD",
+      "readiness": 85.8
+    },
+    {
+      "symbol": "EIX",
+      "readiness": 85.3
+    },
+    {
+      "symbol": "A",
+      "readiness": 84.8
+    },
+    {
+      "symbol": "HCA",
+      "readiness": 83.7
+    },
+    {
+      "symbol": "VTR",
+      "readiness": 83.1
+    }
+  ],
+  "broke_out": [
+    {
+      "symbol": "JBL",
+      "above_old_high": 0.0161
+    },
+    {
+      "symbol": "BB",
+      "above_old_high": 0.0863
+    },
+    {
+      "symbol": "CCL",
+      "above_old_high": 0.0459
+    },
+    {
+      "symbol": "CPAY",
+      "above_old_high": 0.0126
+    },
+    {
+      "symbol": "CSCO",
+      "above_old_high": 0.0459
+    },
+    {
+      "symbol": "SPCX",
+      "above_old_high": 0.0104
+    },
+    {
+      "symbol": "DRI",
+      "above_old_high": 0.0024
+    },
+    {
+      "symbol": "SBAC",
+      "above_old_high": 0.0152
+    },
+    {
+      "symbol": "FFIV",
+      "above_old_high": 0.0273
+    },
+    {
+      "symbol": "FLEX",
+      "above_old_high": 0.0185
+    },
+    {
+      "symbol": "TXN",
+      "above_old_high": 0.0166
+    },
+    {
+      "symbol": "ECHO",
+      "above_old_high": 0.0214
+    }
+  ],
+  "motley_fool_mentions": {
+    "BRKA": 4,
+    "BRKB": 4,
+    "RVLV": 1,
+    "VZ": 1,
+    "CAT": 1,
+    "ETN": 1,
+    "ANT": 1,
+    "TSLA": 4,
+    "RIVN": 1,
+    "BA": 2,
+    "GE": 1,
+    "SCHD": 1,
+    "NVDA": 3,
+    "AMD": 1,
+    "DOCN": 1,
+    "SPCX": 2,
+    "DIS": 1,
+    "SNDK": 1,
+    "NKE": 1,
+    "AAPL": 1,
+    "AVGO": 2,
+    "SBUX": 1,
+    "ACHR": 1,
+    "BB": 1,
+    "ARQQ": 1,
+    "YALA": 1,
+    "API": 1,
+    "WKHS": 1,
+    "O": 1,
+    "CBRS": 1
+  },
+  "calibration": {
+    "base": {
+      "n": 163239,
+      "event": 0.36694662427483626,
+      "mean": 0.007096457996342065,
+      "median": 0.004291362343951555,
+      "up": 0.5324217864603434
+    },
+    "buckets": [
+      {
+        "name": "0 to 39",
+        "lo": 0,
+        "hi": 40,
+        "n": 63335,
+        "event": 0.11312860187889792,
+        "mean": 0.00816211447779958,
+        "median": 0.004992897188085932,
+        "up": 0.5347122444146206
+      },
+      {
+        "name": "40 to 59",
+        "lo": 40,
+        "hi": 60,
+        "n": 40696,
+        "event": 0.3865490465893454,
+        "mean": 0.008180918876792837,
+        "median": 0.004940068564726285,
+        "up": 0.5361952034597995
+      },
+      {
+        "name": "60 to 74",
+        "lo": 60,
+        "hi": 75,
+        "n": 41437,
+        "event": 0.5888939836378116,
+        "mean": 0.005247239366467938,
+        "median": 0.0031400010281958934,
+        "up": 0.5257378671235852
+      },
+      {
+        "name": "75 to 100",
+        "lo": 75,
+        "hi": 101,
+        "n": 17771,
+        "event": 0.7091328569016938,
+        "mean": 0.0051269289390103445,
+        "median": 0.0035783231764656698,
+        "up": 0.5312025209611164
+      }
+    ],
+    "outlooks": [
+      {
+        "name": "Leaning up (score +3 or more)",
+        "n": 50541,
+        "mean": 0.005961223261837491,
+        "median": 0.0032612836757683894,
+        "up": 0.5257711560910944
+      },
+      {
+        "name": "Mixed",
+        "n": 100698,
+        "mean": 0.007305425230314624,
+        "median": 0.004507436806934995,
+        "up": 0.5327712566287315
+      },
+      {
+        "name": "Leaning down (score -3 or less)",
+        "n": 38790,
+        "mean": 0.007486676644096457,
+        "median": 0.00456398893158072,
+        "up": 0.5355761794276875
+      }
+    ],
+    "allbase": {
+      "n": 190029,
+      "mean": 0.006984913259256494,
+      "median": 0.0041690400938023675,
+      "up": 0.5314820369522547
+    },
+    "horizon": 10
+  }
+}
