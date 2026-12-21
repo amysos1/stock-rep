@@ -1,218 +1,239 @@
 {
-  "updated": "Dec 19, 2026 at 9:27 AM ET",
+  "updated": "Dec 21, 2026 at 10:04 AM ET",
   "demo": false,
-  "scanned": 513,
+  "scanned": 528,
   "skipped": 5,
   "closest_to_breakout": [
     {
-      "symbol": "PCG",
-      "readiness": 91.5
+      "symbol": "CCL",
+      "readiness": 95.8
     },
     {
-      "symbol": "MOS",
-      "readiness": 91.1
-    },
-    {
-      "symbol": "UDR",
-      "readiness": 89.9
-    },
-    {
-      "symbol": "BSX",
-      "readiness": 89.5
-    },
-    {
-      "symbol": "PTC",
-      "readiness": 87.9
-    },
-    {
-      "symbol": "TMO",
-      "readiness": 86.5
-    },
-    {
-      "symbol": "SCHW",
-      "readiness": 86.4
-    },
-    {
-      "symbol": "PLD",
-      "readiness": 85.8
-    },
-    {
-      "symbol": "EIX",
-      "readiness": 85.3
-    },
-    {
-      "symbol": "A",
-      "readiness": 84.8
-    },
-    {
-      "symbol": "HCA",
-      "readiness": 83.7
+      "symbol": "VZ",
+      "readiness": 94.5
     },
     {
       "symbol": "VTR",
-      "readiness": 83.1
+      "readiness": 94.2
+    },
+    {
+      "symbol": "BSX",
+      "readiness": 92.9
+    },
+    {
+      "symbol": "CDW",
+      "readiness": 92.6
+    },
+    {
+      "symbol": "T",
+      "readiness": 89.0
+    },
+    {
+      "symbol": "PCG",
+      "readiness": 88.8
+    },
+    {
+      "symbol": "UDR",
+      "readiness": 88.7
+    },
+    {
+      "symbol": "PLD",
+      "readiness": 87.6
+    },
+    {
+      "symbol": "A",
+      "readiness": 85.8
+    },
+    {
+      "symbol": "PTC",
+      "readiness": 85.8
+    },
+    {
+      "symbol": "CCI",
+      "readiness": 85.7
     }
   ],
   "broke_out": [
     {
-      "symbol": "JBL",
-      "above_old_high": 0.0161
+      "symbol": "MOS",
+      "above_old_high": 0.0028
     },
     {
-      "symbol": "BB",
-      "above_old_high": 0.0863
+      "symbol": "GM",
+      "above_old_high": 0.0301
     },
     {
-      "symbol": "CCL",
-      "above_old_high": 0.0459
+      "symbol": "RDDT",
+      "above_old_high": 0.0441
     },
     {
-      "symbol": "CPAY",
-      "above_old_high": 0.0126
+      "symbol": "SMSI",
+      "above_old_high": 0.0084
     },
     {
-      "symbol": "CSCO",
-      "above_old_high": 0.0459
+      "symbol": "AVGO",
+      "above_old_high": 0.0068
     },
     {
-      "symbol": "SPCX",
-      "above_old_high": 0.0104
+      "symbol": "RVTY",
+      "above_old_high": 0.0006
     },
     {
-      "symbol": "DRI",
-      "above_old_high": 0.0024
+      "symbol": "WELL",
+      "above_old_high": 0.0081
+    },
+    {
+      "symbol": "DPZ",
+      "above_old_high": 0.0083
     },
     {
       "symbol": "SBAC",
-      "above_old_high": 0.0152
+      "above_old_high": 0.0043
     },
     {
-      "symbol": "FFIV",
-      "above_old_high": 0.0273
+      "symbol": "TRMB",
+      "above_old_high": 0.002
     },
     {
-      "symbol": "FLEX",
-      "above_old_high": 0.0185
+      "symbol": "SOLV",
+      "above_old_high": 0.0046
     },
     {
-      "symbol": "TXN",
-      "above_old_high": 0.0166
-    },
-    {
-      "symbol": "ECHO",
-      "above_old_high": 0.0214
+      "symbol": "FTNT",
+      "above_old_high": 0.0109
     }
   ],
   "motley_fool_mentions": {
-    "BRKA": 4,
-    "BRKB": 4,
-    "RVLV": 1,
-    "VZ": 1,
-    "CAT": 1,
-    "ETN": 1,
-    "ANT": 1,
-    "TSLA": 4,
-    "RIVN": 1,
-    "BA": 2,
-    "GE": 1,
-    "SCHD": 1,
-    "NVDA": 3,
-    "AMD": 1,
-    "DOCN": 1,
-    "SPCX": 2,
-    "DIS": 1,
     "SNDK": 1,
-    "NKE": 1,
+    "WDC": 1,
+    "RIVN": 2,
+    "LCID": 1,
+    "BRKA": 3,
+    "BRKB": 3,
+    "NVDA": 7,
+    "DG": 1,
+    "ACHR": 2,
+    "JOBY": 1,
+    "BABA": 1,
+    "DASH": 1,
+    "CASY": 1,
+    "MRNA": 1,
+    "MRK": 1,
+    "SPCX": 3,
+    "MU": 3,
+    "NFLX": 1,
+    "COST": 3,
+    "KO": 2,
+    "SOFI": 1,
+    "ANT": 2,
+    "UGP": 1,
+    "GOOG": 1,
+    "GOOGL": 1,
+    "HIT": 1,
+    "RKLB": 1,
+    "ASTS": 1,
+    "LUNR": 1,
+    "RDW": 1,
+    "USAR": 1,
+    "SMSI": 1,
+    "ENHA": 1,
+    "AMD": 1,
+    "AVGO": 1,
+    "CRWS": 1,
+    "QQQ": 1,
+    "NEE": 1,
+    "WM": 1,
+    "CAVA": 1,
+    "CMG": 1,
+    "APO": 1,
+    "SHIM": 1,
+    "VUZI": 1,
+    "BERK": 1,
+    "SLSN": 1,
+    "AVAH": 1,
+    "CRWV": 1,
+    "TSM": 1,
     "AAPL": 1,
-    "AVGO": 2,
-    "SBUX": 1,
-    "ACHR": 1,
-    "BB": 1,
-    "ARQQ": 1,
-    "YALA": 1,
-    "API": 1,
-    "WKHS": 1,
-    "O": 1,
-    "CBRS": 1
+    "PED": 1
   },
   "calibration": {
     "base": {
-      "n": 162945,
-      "event": 0.36652244622418606,
-      "mean": 0.007075299137432098,
-      "median": 0.004274893006984248,
-      "up": 0.532271625395072
+      "n": 167393,
+      "event": 0.36310956850047493,
+      "mean": 0.006642819074833898,
+      "median": 0.0037916736010048524,
+      "up": 0.5281582861887892
     },
     "buckets": [
       {
         "name": "0 to 39",
         "lo": 0,
         "hi": 40,
-        "n": 63269,
-        "event": 0.11304114179139862,
-        "mean": 0.008146485697572323,
-        "median": 0.004987043043768402,
-        "up": 0.5346062052505967
+        "n": 66232,
+        "event": 0.11317792003865201,
+        "mean": 0.007371658006204123,
+        "median": 0.004352560428594332,
+        "up": 0.5291097958690663
       },
       {
         "name": "40 to 59",
         "lo": 40,
         "hi": 60,
-        "n": 40641,
-        "event": 0.38650623754336755,
-        "mean": 0.008160616216634274,
-        "median": 0.004926124293412215,
-        "up": 0.5361334612829409
+        "n": 41622,
+        "event": 0.3858536350968238,
+        "mean": 0.007515533003788323,
+        "median": 0.00435380986218914,
+        "up": 0.5315698428715583
       },
       {
         "name": "60 to 74",
         "lo": 60,
         "hi": 75,
-        "n": 41326,
-        "event": 0.58844311087451,
-        "mean": 0.005218708850328314,
-        "median": 0.00310608282459357,
-        "up": 0.5254803271548177
+        "n": 41717,
+        "event": 0.5897595704389098,
+        "mean": 0.005271121704641974,
+        "median": 0.002872072045529972,
+        "up": 0.5232399261691876
       },
       {
         "name": "75 to 100",
         "lo": 75,
         "hi": 101,
-        "n": 17709,
-        "event": 0.7083968603534926,
-        "mean": 0.0050901038308356515,
-        "median": 0.0034885623113265485,
-        "up": 0.530916483144164
+        "n": 17822,
+        "event": 0.7082818987767927,
+        "mean": 0.005106882588403795,
+        "median": 0.0032479200784967244,
+        "up": 0.528167433509146
       }
     ],
     "outlooks": [
       {
         "name": "Leaning up (score +3 or more)",
-        "n": 50400,
-        "mean": 0.005964389671931207,
-        "median": 0.0032625635393346286,
-        "up": 0.5257539682539683
+        "n": 51368,
+        "mean": 0.006308311679928292,
+        "median": 0.003155774397719524,
+        "up": 0.524470487463012
       },
       {
         "name": "Mixed",
-        "n": 100509,
-        "mean": 0.007283909052655619,
-        "median": 0.0044716597376983636,
-        "up": 0.5325194758678328
+        "n": 103132,
+        "mean": 0.00699426288405285,
+        "median": 0.0040467675330935204,
+        "up": 0.5289919714540589
       },
       {
         "name": "Leaning down (score -3 or less)",
-        "n": 38747,
-        "mean": 0.007454397636446749,
-        "median": 0.004553764218868439,
-        "up": 0.5353962887449351
+        "n": 40174,
+        "mean": 0.006100581805019531,
+        "median": 0.0037969650076730144,
+        "up": 0.5286254791656295
       }
     ],
     "allbase": {
-      "n": 189656,
-      "mean": 0.006968085373824708,
-      "median": 0.004149193643790072,
-      "up": 0.5313093179229763
+      "n": 194674,
+      "mean": 0.006628838199079228,
+      "median": 0.003737495998580753,
+      "up": 0.5277232706987065
     },
     "horizon": 10
   }
