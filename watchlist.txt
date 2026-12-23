@@ -1,4 +1,4 @@
-# OPTIONAL. You do not need to type anything here anymore.
-# Stocks are found automatically (the S&P 500, plus anything The Motley Fool writes about).
-# If you also want a specific stock scanned every day, add its ticker below, one per line.
+# OPTIONAL. You do not need to type anything here.
+# Every common stock listed on a US exchange is scanned automatically.
+# To always include a stock that is not listed on a US exchange (or you just want to be sure of), add its ticker below, one per line.
 # Lines starting with # are ignored.

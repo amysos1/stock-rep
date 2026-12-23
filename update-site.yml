@@ -1,0 +1,36 @@
+name: Update site
+
+on:
+  schedule:
+    # Every weekday at 21:30 UTC, which is after the US stock market closes.
+    - cron: "30 21 * * 1-5"
+  workflow_dispatch:   # lets you press "Run workflow" yourself
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180   # scanning every US stock takes a while
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install packages
+        run: pip install -r requirements.txt
+
+      - name: Build the site from real data
+        run: python breakout_watch.py --watchlist watchlist.txt --feeds feeds.txt --site docs
+
+      - name: Save the new page
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add docs
+          git diff --cached --quiet || git commit -m "Update site"
+          git push

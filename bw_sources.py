@@ -1,10 +1,13 @@
 """Breakout Watch data sources. Real data only: when something cannot be loaded,
 the caller is told so and nothing is invented.
 
-  get_universe()      which stocks to scan (the S&P 500, found automatically)
+  get_universe()      every common stock listed on a US exchange (Nasdaq Trader
+                      symbol files), plus which of them are in the S&P 500
   download_prices()   about 2 years of real daily prices for many stocks at once
   analyst_rows()      real analyst rating changes for one stock (Yahoo Finance)
-  fool_articles()     recent headlines from The Motley Fool's public headline feed
+  price_targets()     Wall Street's average price target for one stock (Yahoo Finance)
+
+Recommendation websites are read in bw_feeds.py.
 """
 import io
 import re
@@ -14,9 +17,10 @@ import xml.etree.ElementTree as ET
 
 import pandas as pd
 
-UA = "BreakoutWatch/2.0 (personal stock learning project)"
+UA = "Mozilla/5.0 (compatible; BreakoutWatch/3.0; personal stock learning project)"
 WIKI_SP500 = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
-FOOL_FEED = "http://feeds.fool.com/usmf/foolwatch"
+NASDAQ_LISTED = "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt"
+OTHER_LISTED = "https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt"
 
 
 # ------------------------------------------------------------------ universe
@@ -60,32 +64,114 @@ def yahoo_screen():
     return out
 
 
+# Names that mean "not an ordinary stock" (warrants, rights, units, preferreds, notes,
+# blank-check shells). Everything else that is not a test issue or ETF is kept.
+SKIP_NAME_RE = re.compile(r"warrant|\brights?\b|\bunits?\b|preferred|preference|\bnotes?\b|debenture|\bbonds?\b|\bfund\b|"
+                          r"acquisition (corp|co\b|inc)|blank check|\betn\b|exchange traded|depositary shares.*(interest|representing)", re.I)
+EXCHANGES = {"A": "NYSE American", "N": "NYSE", "P": "NYSE Arca", "Z": "Cboe BZX", "V": "IEX", "Q": "Nasdaq"}
+SYM_RE = re.compile(r"[A-Z]{1,5}(?:[.\-][A-Z]{1,2})?")
+
+
+def clean_name(name):
+    n = re.sub(r"\s+-\s+(Common Stock|Class [A-Z] Common Stock|Ordinary Shares|Class [A-Z] Ordinary Shares|"
+               r"American Depositary Shares?|Common Shares?|Class [A-Z] Common Shares?).*$", "", name.strip(), flags=re.I)
+    return n.strip() or name.strip()
+
+
+def parse_symbol_file(text, other=False):
+    """One Nasdaq Trader symbol file -> {Yahoo ticker: (company name, exchange)}.
+
+    Files are pipe-delimited with a header line and a final 'File Creation Time' line.
+    Test issues, ETFs, troubled issuers and non-common-stock names are dropped.
+    """
+    lines = [l for l in text.splitlines() if l.strip()]
+    if not lines:
+        return {}
+    head = [h.strip() for h in lines[0].split("|")]
+    col = dict((h, i) for i, h in enumerate(head))
+    sym_col = col.get("ACT Symbol" if other else "Symbol")
+    name_col = col.get("Security Name")
+    if sym_col is None or name_col is None:
+        raise ValueError("The symbol file did not have the expected columns")
+    out = {}
+    for l in lines[1:]:
+        if l.startswith("File Creation Time"):
+            continue
+        f = l.split("|")
+        if len(f) < len(head):
+            continue
+
+        def get(name):
+            i = col.get(name)
+            return f[i].strip() if i is not None and i < len(f) else ""
+        if get("Test Issue") == "Y" or get("ETF") == "Y":
+            continue
+        if not other and get("Financial Status") not in ("N", ""):
+            continue
+        sym = f[sym_col].strip().upper()
+        name = f[name_col].strip()
+        if "$" in sym or "=" in sym or not SYM_RE.fullmatch(sym) or SKIP_NAME_RE.search(name):
+            continue
+        exch = EXCHANGES.get(get("Exchange"), "Other") if other else "Nasdaq"
+        out[sym.replace(".", "-")] = (clean_name(name), exch)
+    return out
+
+
+def nasdaq_trader():
+    import requests
+    stocks = {}
+    for url, other in ((NASDAQ_LISTED, False), (OTHER_LISTED, True)):
+        r = requests.get(url, headers={"User-Agent": UA}, timeout=60)
+        r.raise_for_status()
+        stocks.update(parse_symbol_file(r.text, other))
+    if len(stocks) < 2000:
+        raise ValueError("The listing files held only %d stocks" % len(stocks))
+    return stocks
+
+
 def get_universe():
-    """Returns (stocks, source_note). stocks is {ticker: (name, sector)}."""
-    problems = []
+    """Returns (stocks, sp_sectors, source_note).
+
+    stocks is {ticker: (name, exchange)} for all US exchange-listed common stocks.
+    sp_sectors is {ticker: sector} for the S&P 500 ({} if that list could not be loaded).
+    """
+    notes, stocks, sp = [], None, {}
     try:
-        return sp500(), "S&P 500 list from Wikipedia"
+        stocks = nasdaq_trader()
+        notes.append("Every common stock listed on Nasdaq, NYSE and NYSE American (Nasdaq Trader symbol files)")
     except Exception as ex:
-        problems.append("S&P 500 list: %s" % ex)
+        notes.append("Nasdaq Trader lists unavailable (%s)" % str(ex)[:80])
     try:
-        found = yahoo_screen()
-        if len(found) >= 20:
-            return found, "Yahoo Finance most-active and top-gaining lists (the S&P 500 list was unavailable)"
-        problems.append("Yahoo lists returned only %d stocks" % len(found))
+        sp = dict((k, v[1]) for k, v in sp500().items())
+        if stocks is None:
+            stocks = dict((k, (v[0], "S&P 500")) for k, v in sp500().items())
+            notes.append("fell back to the S&P 500 list from Wikipedia")
     except Exception as ex:
-        problems.append("Yahoo lists: %s" % ex)
-    raise ValueError("Could not find stocks to scan automatically (%s)." % "; ".join(problems))
+        notes.append("S&P 500 list unavailable (%s)" % str(ex)[:80])
+    if not stocks:
+        try:
+            found = yahoo_screen()
+            if len(found) >= 20:
+                stocks = dict((k, (v[0], "")) for k, v in found.items())
+                notes.append("fell back to Yahoo Finance's most-active and top-gaining lists")
+        except Exception as ex:
+            notes.append("Yahoo lists unavailable (%s)" % str(ex)[:80])
+    if not stocks:
+        raise ValueError("Could not find stocks to scan automatically (%s)." % "; ".join(notes))
+    return stocks, sp, "; ".join(notes)
 
 
 # -------------------------------------------------------------------- prices
 
 
-def download_prices(tickers, period="2y", chunk=100, retries=2, min_days=130, pause=5):
+def download_prices(tickers, period="2y", chunk=100, retries=2, min_days=130, pause=5, verbose=False):
     """Real daily prices for many tickers. Returns ({ticker: (close, volume)}, [failed tickers])."""
     import yfinance as yf
     out, failed = {}, []
     for i in range(0, len(tickers), chunk):
         part = tickers[i:i + chunk]
+        if verbose:
+            print("  downloading prices %d-%d of %d (%d loaded so far)" % (i + 1, min(i + chunk, len(tickers)), len(tickers), len(out)), flush=True)
         data = None
         for attempt in range(retries + 1):
             try:
@@ -140,6 +226,50 @@ def rating_bucket(grade):
     return None
 
 
+# Investment banks and large broker-dealers, matched on the firm name Yahoo reports.
+BANK_NAMES = [
+    ("goldman", "Goldman Sachs"), ("morgan stanley", "Morgan Stanley"), ("jpmorgan", "JPMorgan"), ("jp morgan", "JPMorgan"),
+    ("bank of america", "Bank of America"), ("b of a", "Bank of America"), ("bofa", "Bank of America"), ("merrill", "Bank of America"),
+    ("citi", "Citi"), ("wells fargo", "Wells Fargo"), ("barclays", "Barclays"), ("ubs", "UBS"), ("deutsche", "Deutsche Bank"),
+    ("jefferies", "Jefferies"), ("credit suisse", "Credit Suisse"), ("rbc", "RBC Capital"), ("bmo", "BMO Capital"), ("td cowen", "TD Cowen"),
+    ("td securities", "TD Securities"), ("cowen", "TD Cowen"), ("mizuho", "Mizuho"), ("nomura", "Nomura"), ("hsbc", "HSBC"), ("bnp", "BNP Paribas"),
+    ("macquarie", "Macquarie"), ("evercore", "Evercore ISI"), ("piper sandler", "Piper Sandler"), ("raymond james", "Raymond James"),
+    ("stifel", "Stifel"), ("keybanc", "KeyBanc"), ("truist", "Truist"), ("oppenheimer", "Oppenheimer"), ("wedbush", "Wedbush"),
+    ("baird", "Baird"), ("needham", "Needham"), ("cantor", "Cantor Fitzgerald"), ("canaccord", "Canaccord"), ("bernstein", "Bernstein"),
+    ("wolfe", "Wolfe Research"), ("guggenheim", "Guggenheim"), ("btig", "BTIG"), ("william blair", "William Blair"), ("lazard", "Lazard"),
+    ("scotia", "Scotiabank"), ("cibc", "CIBC"), ("santander", "Santander"), ("mufg", "MUFG"), ("rothschild", "Rothschild"), ("loop capital", "Loop Capital"),
+]
+
+
+def bank_name(text):
+    """The investment bank or broker named in `text`, or None."""
+    t = " " + str(text or "").lower() + " "
+    for key, name in BANK_NAMES:
+        if (" " + key) in t:
+            return name
+    return None
+
+
+def market_cap(tk):
+    """Market value of the company in dollars from Yahoo, or None."""
+    try:
+        fi = tk.fast_info
+        for key in ("marketCap", "market_cap"):
+            try:
+                v = fi[key]
+                if v and float(v) > 0:
+                    return float(v)
+            except Exception:
+                pass
+    except Exception:
+        pass
+    try:
+        v = (tk.info or {}).get("marketCap")
+        return float(v) if v and float(v) > 0 else None
+    except Exception:
+        return None
+
+
 def analyst_rows(tk, days=90, limit=10):
     """Rating changes from Yahoo through yfinance. Returns (rows, note)."""
     try:
@@ -157,80 +287,30 @@ def analyst_rows(tk, days=90, limit=10):
     rows = []
     for _, r in df.iterrows():
         action = ACTIONS.get(str(r.get("Action", "")).lower(), str(r.get("Action", "")) or "Rating")
-        rows.append(dict(date=r[date_col].strftime("%b %d"), firm=str(r.get("Firm", "Unknown firm")), action=action,
+        rows.append(dict(date=r[date_col].strftime("%b %d"), iso=r[date_col].strftime("%Y-%m-%d"), firm=str(r.get("Firm", "Unknown firm")), action=action,
+                         bank=bank_name(r.get("Firm", "")),
                          to=str(r.get("ToGrade", "") or ""), frm=str(r.get("FromGrade", "") or ""),
                          bucket=rating_bucket(r.get("ToGrade", ""))))
     return rows, ("" if rows else "No analyst rating changes in the last %d days." % days)
 
 
-# ----------------------------------------------------------------- Motley Fool
-
-TICKER_RE = re.compile(r"\b(?:NASDAQ|NYSE|NYSEMKT|NYSEARCA|NYSE American|BATS|CBOE)\s*:\s*([A-Z]{1,5}(?:[.\-][A-Z])?)\b")
-POS_RE = re.compile(r"\b(buy|buying|bargain|undervalued|no.brainer|best stocks?|top stocks?|bullish|upgrade[sd]?|outperform\w*|millionaire.maker|soar\w*|strong buy)\b", re.I)
-NEG_RE = re.compile(r"\b(sell|selling|avoid|overvalued|bubble|bearish|downgrade[sd]?|dump|warning|crash\w*|plunge\w*|red flag|worst stocks?)\b", re.I)
 
 
-def clean_text(s, limit=None):
-    s = htmllib.unescape(re.sub(r"<[^>]+>", " ", s or ""))
-    s = re.sub(r"\s+", " ", s).strip()
-    if limit and len(s) > limit:
-        s = s[:limit].rsplit(" ", 1)[0].rstrip(",;: ") + "..."
-    return s
-
-
-def parse_fool_feed(xml_bytes, limit=50):
-    """The Motley Fool's headline feed -> list of dicts. Never fetches article pages."""
-    if len(xml_bytes) > 3_000_000 or b"<!DOCTYPE" in xml_bytes or b"<!ENTITY" in xml_bytes:
-        raise ValueError("The feed looked unsafe or too large, so it was skipped")
-    root = ET.fromstring(xml_bytes)
-    items = root.findall(".//item")
-    atom = False
-    if not items:
-        items = root.findall(".//{http://www.w3.org/2005/Atom}entry")
-        atom = True
-    out = []
-    for it in items[:limit]:
-        def txt(tag):
-            el = it.find(tag)
-            return (el.text or "").strip() if el is not None and el.text else ""
-        if atom:
-            ns = "{http://www.w3.org/2005/Atom}"
-            title = txt(ns + "title")
-            link_el = it.find(ns + "link")
-            link = link_el.get("href", "") if link_el is not None else ""
-            desc = txt(ns + "summary") or txt(ns + "content")
-            date = txt(ns + "updated") or txt(ns + "published")
-        else:
-            title, link, desc, date = txt("title"), txt("link"), txt("description"), txt("pubDate")
-        everything = " ".join([title, desc] + [(e.text or "") for e in it.iter() if e.text])
-        tickers = []
-        for m in TICKER_RE.finditer(everything):
-            t = m.group(1).upper().replace(".", "-")
-            if t not in tickers:
-                tickers.append(t)
-        if not title:
-            continue
-        text = title + " " + clean_text(desc)
-        pos = [m.group(0).lower() for m in POS_RE.finditer(text)]
-        neg = [m.group(0).lower() for m in NEG_RE.finditer(text)]
-        stance = "Buy-leaning" if len(pos) > len(neg) else "Caution-leaning" if len(neg) > len(pos) else "Mixed or news"
-        when = ""
+def price_targets(tk):
+    """Wall Street analysts' price targets from Yahoo. Returns dict or None."""
+    try:
+        t = tk.analyst_price_targets
+    except Exception:
+        return None
+    if not t or not isinstance(t, dict):
+        return None
+    out = {}
+    for k in ("current", "low", "mean", "median", "high"):
+        v = t.get(k)
         try:
-            when = pd.to_datetime(date, utc=True).strftime("%b %d")
-        except Exception:
+            v = float(v)
+            if v == v and v > 0:
+                out[k] = v
+        except (TypeError, ValueError):
             pass
-        out.append(dict(title=clean_text(title), url=link if link.startswith("https://") or link.startswith("http://") else "",
-                        summary=clean_text(desc, 220), date=when, tickers=tickers[:6], stance=stance,
-                        matched=sorted(set(pos + neg))))
-    return out
-
-
-def fool_articles(limit=50):
-    import requests
-    r = requests.get(FOOL_FEED, headers={"User-Agent": UA}, timeout=30)
-    r.raise_for_status()
-    arts = parse_fool_feed(r.content, limit)
-    for a in arts:     # links go to the public article page; make them safe to open
-        if a["url"].startswith("http://"):
-            a["url"] = "https://" + a["url"][len("http://"):]
-    return arts
+    return out if "mean" in out or "median" in out else None

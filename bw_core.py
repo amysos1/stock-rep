@@ -16,6 +16,10 @@ what actually happened after each kind of signal.
 import numpy as np
 import pandas as pd
 
+VERSION = "3.2.0"
+LIQ_PRICE = 5.0           # "liquid" = price at least this...
+LIQ_DOLLAR_VOL = 2_000_000  # ...and average daily dollars traded at least this
+TARGET_DAYS = 20          # how long a target is given to be reached
 WINDOW = 260      # trading days of history the detailed reading looks at
 HORIZON = 10      # trading days ahead used for the history check
 MIN_DAYS = 60
@@ -237,9 +241,10 @@ def readiness_frame(close, volume=None):
     o_vol = pd.Series(np.where(vr3 >= 1.5, np.sign(move3).fillna(0), 0), index=c.index).astype(int)
     outlook = o_trend + o_rsi + o_macd + o_brk + o_vol
 
-    return pd.DataFrame(dict(close=c, hi=hi, gap=gap, rank=rank, s20=s20, s50=s50, vr5=vr5, rsi=r, hist=hist,
+    return pd.DataFrame(dict(close=c, hi=hi, lo=lo, gap=gap, rank=rank, s20=s20, s50=s50, vr5=vr5, rsi=r, hist=hist,
                              p_prox=p_prox, p_sq=p_sq, p_trend=p_trend, p_vol=p_vol, p_rsi=p_rsi, p_macd=p_macd,
-                             score=score, outlook=outlook))
+                             score=score, outlook=outlook,
+                             o_trend=o_trend, o_rsi=o_rsi, o_macd=o_macd, o_brk=o_brk, o_vol=o_vol))
 
 
 def readiness_now(frame):
@@ -280,7 +285,137 @@ def readiness_now(frame):
     parts.append(dict(name=READINESS_PARTS[5][0], pts=pm, max=10, value="Histogram %+.2f" % h,
                       why="MACD above its signal line means upward momentum is growing. 10 points if so, otherwise none."))
     return dict(score=float(row["score"]), state=state, parts=parts, gap=gap, rank=rank, hi=hi,
-                vr5=None if np.isnan(vr5) else float(vr5), rsi=r, hist=h, trend=pt, outlook_score=int(row["outlook"]))
+                vr5=None if np.isnan(vr5) else float(vr5), rsi=r, hist=h, trend=pt, outlook_score=int(row["outlook"]),
+                o=[int(row[k]) for k in ("o_trend", "o_rsi", "o_macd", "o_brk", "o_vol")])
+
+
+# ------------------------------------------------ buy-side / sell-side signals by time horizon
+
+HORIZONS = ["week", "month", "year", "long"]
+HZ_CHECKS = {k: 5 for k in HORIZONS}
+BUY_AT, SELL_AT = 3, -3     # total of five checks at or above / at or below these
+
+
+def signal_frame(frame):
+    """Per-day checks for four time horizons, each +1, 0 or -1 (NaN = not enough history).
+
+    week   price vs 20-day average, MACD, RSI zone, 5-day move, break of the 20-day range
+    month  20/50-day trend, 20-day move, breakout readiness, volume on up/down days, MACD+RSI agree
+    year   price vs 200-day average, 50 vs 200, 12-month move, distance from 52-week high, 200-day slope
+    long   2-year move, share of the last year above the 200-day, price vs 400-day average,
+           drop from the high, 200-day slope over 6 months
+    """
+    c = frame["close"]
+    s20, s50, hi, lo = frame["s20"], frame["s50"], frame["hi"], frame["lo"]
+    hist, r, vr5, score = frame["hist"], frame["rsi"], frame["vr5"], frame["score"]
+    s200 = c.rolling(200, min_periods=200).mean()
+    s400 = c.rolling(400, min_periods=400).mean()
+    share = (c > s200).astype(float).where(s200.notna()).rolling(252, min_periods=200).mean()
+    ret5, ret21 = c.pct_change(5), c.pct_change(21)
+    ret252, ret480 = c.pct_change(252), c.pct_change(480)
+    hi252 = c.rolling(252, min_periods=200).max()
+    hiall = c.rolling(500, min_periods=300).max()
+    slope60, slope120 = s200 - s200.shift(60), s200 - s200.shift(120)
+
+    def chk(valid, pos, neg):
+        out = pd.Series(0.0, index=c.index)
+        out[pos.fillna(False).astype(bool)] = 1.0
+        out[neg.fillna(False).astype(bool)] = -1.0
+        out[~valid.fillna(False).astype(bool)] = np.nan
+        return out
+    heavy = vr5 >= 1.3
+    cols = {
+        "w1": chk(s20.notna(), c > s20, c < s20),
+        "w2": chk(hist.notna(), hist > 0, hist < 0),
+        "w3": chk(r.notna(), (r >= 50) & (r <= 70), (r < 40) | (r > 80)),
+        "w4": chk(ret5.notna(), ret5 > 0.02, ret5 < -0.02),
+        "w5": chk(hi.notna(), c > hi, c < lo),
+        "m1": chk(s50.notna(), (s20 > s50) & (c > s50), (s20 < s50) & (c < s50)),
+        "m2": chk(ret21.notna(), ret21 > 0.05, ret21 < -0.05),
+        "m3": chk(score.notna(), score >= 65, score <= 25),
+        "m4": chk(vr5.notna() & ret5.notna(), heavy & (ret5 > 0), heavy & (ret5 < 0)),
+        "m5": chk(hist.notna() & r.notna(), (hist > 0) & (r > 50), (hist < 0) & (r < 50)),
+        "y1": chk(s200.notna(), c > s200, c < s200),
+        "y2": chk(s200.notna() & s50.notna(), s50 > s200, s50 < s200),
+        "y3": chk(ret252.notna(), ret252 > 0.10, ret252 < -0.10),
+        "y4": chk(hi252.notna(), c >= hi252 * 0.9, c < hi252 * 0.7),
+        "y5": chk(slope60.notna(), slope60 > 0, slope60 < 0),
+        "l1": chk(ret480.notna(), ret480 > 0.20, ret480 < -0.20),
+        "l2": chk(share.notna(), share >= 0.7, share <= 0.3),
+        "l3": chk(s400.notna(), c > s400, c < s400),
+        "l4": chk(hiall.notna(), c >= hiall * 0.85, c < hiall * 0.6),
+        "l5": chk(slope120.notna(), slope120 > 0, slope120 < 0),
+    }
+    return pd.DataFrame(cols)
+
+
+def signals_now(sig):
+    """Last day's checks as four lists of five (None where there was not enough history)."""
+    row = sig.iloc[-1]
+    return [[(None if row[k + str(i)] != row[k + str(i)] else int(row[k + str(i)])) for i in range(1, 6)] for k in "wmyl"]
+
+
+def horizon_total(checks):
+    """Sum of the checks that could be calculated, or None if fewer than four could."""
+    got = [x for x in checks if x is not None]
+    return sum(got) if len(got) >= 4 else None
+
+
+def horizon_history(frame, sig):
+    """Week and month totals for every past day, with the move that followed (5 and 21 trading days)."""
+    c = frame["close"]
+    w = sig[["w1", "w2", "w3", "w4", "w5"]]
+    m = sig[["m1", "m2", "m3", "m4", "m5"]]
+    out = pd.DataFrame(dict(w=w.sum(axis=1, min_count=4).where(w.notna().sum(axis=1) >= 4),
+                            m=m.sum(axis=1, min_count=4).where(m.notna().sum(axis=1) >= 4),
+                            f5=c.shift(-5) / c - 1, f21=c.shift(-21) / c - 1))
+    return out.astype("float32")
+
+
+def horizon_calibration(frames):
+    """What followed buy-side days, sell-side days and all days (week = next 5 days, month = next 21)."""
+    if not frames:
+        return None
+    df = pd.concat(frames, ignore_index=True)
+    res = {}
+    for key, tot, fwd, days in (("week", "w", "f5", 5), ("month", "m", "f21", 21)):
+        d = df.dropna(subset=[tot, fwd])
+
+        def stats(g):
+            return dict(n=int(len(g)), mean=float(g[fwd].mean()) if len(g) else None,
+                        up=float((g[fwd] > 0).mean()) if len(g) else None)
+        res[key] = dict(days=days, buy=stats(d[d[tot] >= BUY_AT]), sell=stats(d[d[tot] <= SELL_AT]),
+                        mid=stats(d[(d[tot] > SELL_AT) & (d[tot] < BUY_AT)]), all=stats(d))
+    return res
+
+
+# ----------------------------------------------------- how high could it go
+
+
+def levels(close, volume=None):
+    """Chart-based levels for the 'how high' part of the page. All from real prices.
+
+    Measured move: traders measure the height of the recent 20-day range and
+    project it upward from the top of the range. target = H + (H - L), where H
+    and L are the highest and lowest closes of the previous 20 days.
+    """
+    c, v = _clean(close, volume)
+    last = float(c.iloc[-1])
+    prior = c.iloc[-21:-1]
+    hi, lo = float(prior.max()), float(prior.min())
+    target = hi + (hi - lo)
+    lr = np.log(c).diff().iloc[-60:]
+    swing = float(lr.std(ddof=0) * np.sqrt(10)) if len(lr.dropna()) >= 30 else None
+    dv = None
+    if v is not None and len(v) >= 20:
+        dv = float((c.iloc[-20:] * v.iloc[-20:]).mean())
+    yr = c.iloc[-252:]
+    return dict(last=last, hi=hi, lo=lo, height=hi - lo, target=target, target_pct=target / last - 1,
+                swing=swing, dv=dv, from_high52=last / float(yr.max()) - 1, from_low52=last / float(yr.min()) - 1)
+
+
+def is_liquid(price, dv):
+    return price is not None and dv is not None and price >= LIQ_PRICE and dv >= LIQ_DOLLAR_VOL
 
 
 # --------------------------------------------------- history check (backtest)
@@ -290,9 +425,12 @@ def history_frame(frame, horizon=HORIZON):
     """For every past day: readiness, whether price later broke out, and the later move."""
     c = frame["close"]
     fmax = c[::-1].rolling(horizon, min_periods=horizon).max()[::-1].shift(-1)   # best close in the next `horizon` days
+    fmax_t = c[::-1].rolling(TARGET_DAYS, min_periods=TARGET_DAYS).max()[::-1].shift(-1)
     fwd = c.shift(-horizon) / c - 1
+    target = frame["hi"] + (frame["hi"] - frame["lo"])
+    thit = (fmax_t >= target).where(fmax_t.notna() & target.notna())
     out = pd.DataFrame(dict(score=frame["score"], outlook=frame["outlook"], pre=frame["gap"] >= 0,
-                            event=fmax > frame["hi"], fwd=fwd))
+                            event=fmax > frame["hi"], fwd=fwd, thit=thit, tpct=target / c - 1))
     return out.dropna(subset=["score", "fwd"]).assign(fmax_ok=lambda d: d.index.isin(fmax.dropna().index))
 
 
@@ -308,7 +446,11 @@ def calibration(frames):
     pre = allh[allh["pre"] & allh["fmax_ok"]]
     if len(pre) < 200:
         return None
-    base = dict(n=int(len(pre)), event=float(pre["event"].mean()), mean=float(pre["fwd"].mean()),
+    def tstats(g):
+        t = g["thit"].dropna()
+        return dict(thit=(float(t.astype(float).mean()) if len(t) >= 30 else None), tpct=float(g["tpct"].median()))
+
+    base = dict(n=int(len(pre)), event=float(pre["event"].mean()), **tstats(pre), mean=float(pre["fwd"].mean()),
                 median=float(pre["fwd"].median()), up=float((pre["fwd"] > 0).mean()))
     buckets = []
     for name, lo, hi in BUCKETS:
@@ -317,7 +459,7 @@ def calibration(frames):
             buckets.append(dict(name=name, lo=lo, hi=hi, n=0))
             continue
         buckets.append(dict(name=name, lo=lo, hi=hi, n=int(len(g)), event=float(g["event"].mean()),
-                            mean=float(g["fwd"].mean()), median=float(g["fwd"].median()), up=float((g["fwd"] > 0).mean())))
+                            mean=float(g["fwd"].mean()), median=float(g["fwd"].median()), up=float((g["fwd"] > 0).mean()), **tstats(g)))
     outs = []
     for name, f in [("Leaning up (score +3 or more)", allh["outlook"] >= 3), ("Mixed", (allh["outlook"] > -3) & (allh["outlook"] < 3)),
                     ("Leaning down (score -3 or less)", allh["outlook"] <= -3)]:
@@ -328,7 +470,7 @@ def calibration(frames):
         outs.append(dict(name=name, n=int(len(g)), mean=float(g["fwd"].mean()), median=float(g["fwd"].median()),
                          up=float((g["fwd"] > 0).mean())))
     allbase = dict(n=int(len(allh)), mean=float(allh["fwd"].mean()), median=float(allh["fwd"].median()), up=float((allh["fwd"] > 0).mean()))
-    return dict(base=base, buckets=buckets, outlooks=outs, allbase=allbase, horizon=HORIZON)
+    return dict(base=base, buckets=buckets, outlooks=outs, allbase=allbase, horizon=HORIZON, target_days=TARGET_DAYS)
 
 
 def bucket_for(score, cal):

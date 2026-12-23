@@ -1,0 +1,12 @@
+# Websites the Picks tab reads. One per line:  Name | feed address
+# Add a line to read another site, put a # in front of a line to turn one off.
+# Only each site's public headline feed is read. Article pages are never copied.
+The Motley Fool | http://feeds.fool.com/usmf/foolwatch
+Nasdaq.com Stocks | https://www.nasdaq.com/feed/rssoutbound?category=Stocks
+Nasdaq.com Earnings | https://www.nasdaq.com/feed/rssoutbound?category=Earnings
+MarketWatch | https://feeds.marketwatch.com/marketwatch/topstories
+CNBC Top News | https://www.cnbc.com/id/100003114/device/rss/rss.html
+CNBC Finance | https://www.cnbc.com/id/10000664/device/rss/rss.html
+Seeking Alpha | https://seekingalpha.com/feed.xml
+Investing.com | https://www.investing.com/rss/news.rss
+Benzinga Upgrades | https://feeds2.benzinga.com/topic/top-upgrades

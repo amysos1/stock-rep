@@ -1,38 +1,40 @@
-# Breakout Watch, version 2
+# Breakout Watch, version 3.2.0
 
-**What changed**
-- **No more typing tickers.** Every day it finds stocks on its own: the whole S&P 500 (about 500 companies), plus any stock The Motley Fool's latest headlines mention.
-- **The Motley Fool section.** Shows which stocks their latest headlines are about, whether each article leans buy or caution, a short summary, and a link to the article, next to our own calculation for the same stock.
-- **A breakout calculator.** Every stock gets a 0 to 100 "breakout readiness" score with the math shown. You can type any scanned ticker into the calculator on the page to see exactly how its score was built.
-- **A history check.** The same calculator is replayed on every past day of those stocks, so you can see what really followed each score.
+A free stock study site. Real prices only. It scans every common stock listed on a US exchange,
+scores each one for breakout readiness, draws charts, explains every line, and reads several
+finance sites' public headlines for stock recommendations.
 
-Everything is real data. If something can't be loaded, the page says so and shows nothing for it.
+## Update steps (you already host this on GitHub Pages from /docs)
 
-## Update your existing GitHub project (about 5 minutes)
+1. Open your project on GitHub. Choose **Add file > Upload files**.
+2. Open the unzipped folder on your computer. Select the **files inside it** (not the folder itself)
+   and drag them in. Do **not** upload a `docs` folder.
+   Files: `breakout_watch.py`, `bw_core.py`, `bw_sources.py`, `bw_feeds.py`, `bw_site.py`, `bw_app.js`,
+   `bw_style.css`, `requirements.txt`, `watchlist.txt`, `feeds.txt`, `README.md`.
+3. Commit the upload (it replaces the old files with the same names).
+4. Go to **Actions > Update site > Run workflow**. This first run takes longer than before
+   (about 25 to 55 minutes) because it loads prices for thousands of stocks.
+5. When the run has a green check, reload your site. The version number (v3.2.0) is shown at the
+   top of every page and in the footer.
 
-1. Open your project on GitHub. Click **Add file**, then **Upload files**.
-2. Drag in these files from this folder. They replace the old ones with the same names:
-   - `breakout_watch.py`
-   - `bw_core.py`
-   - `bw_sources.py`
-   - `bw_site.py`
-   - `requirements.txt`
-   - `watchlist.txt`
-3. Click **Commit changes**.
-4. Click the **Actions** tab, then **Update site** on the left, then **Run workflow**, then the green **Run workflow** button.
-5. Wait a few minutes. A green check mark means it worked. Open your site address and refresh.
+Optional: `update-site.yml` in this folder adds a 3-hour time limit and the feeds file. Your current
+workflow still works without it. If you want it, open `.github/workflows/update-site.yml` on GitHub,
+click the pencil, and paste the new text in.
 
-You do **not** need to change the schedule file or any website settings. The daily update keeps working as before.
+## If the run fails
+Open the failed run in the Actions tab, click the red step, and copy the last 20 lines of text.
+Common cause: Yahoo Finance briefly limiting requests. Running it again an hour later usually works.
 
-## If the run shows a red X
-Click the failed run, click the step with the red X, and copy the last few lines of text. Send them to me and I'll fix it. Two things that can happen:
-- **Yahoo Finance blocks the update.** It is an unofficial source and sometimes refuses automated visitors. Wait an hour and run it again. Your site keeps showing the last good update meanwhile.
-- **The Motley Fool feed is down.** The page still builds and shows a note in that section.
+## Change which sites it reads
+Edit `feeds.txt`. One line per site: `Name | feed address`. Put a # in front to turn one off.
 
-## Good to know
-- **The Motley Fool:** the page uses their public headlines feed and links to each article. It never copies full articles. Paid picks (like Stock Advisor) are members-only, so they can't appear.
-- **Free GitHub sites are public,** so anyone with your address can see the page.
-- **Prices are end-of-day,** so this is for calm daily decisions, not fast trading.
-- **Extra stocks:** if you want a specific stock scanned every day that isn't in the S&P 500, add its ticker to `watchlist.txt` (optional).
-- **Try it on your own computer:** install Python, run `pip install -r requirements.txt`, then `python breakout_watch.py`. Add `--demo` to preview the design with practice data. The practice data is never used by the real daily update.
-- This is for learning. The indicators describe what price already did and don't predict anything. It is not financial advice.
+## What is on the site
+- **Today**: "Chart looks ok to buy" and "ok to sell" lists for this week, month, year or 1+ years, with a chart-based hold window for each, sortable by price and filterable by company size, then breakout watch and site mentions.
+- **Screener**: filter and sort every scanned stock. Presets for common setups, plus a filter by time span and buy/sell signal.
+- **Stock**: interactive chart with toggles and plain-English explanations, "how high" levels, the score
+  broken down.
+- **Picks**: stocks named by other sites with buy / hold / sell article counts (overweight, outperform, neutral, equal-weight, underweight and underperform are all understood), the sites that named each stock, and a Bank moves view of recent upgrades and downgrades by investment banks.
+- **Learn**: chart reading guide, key indicators, how the score and the targets are calculated, glossary.
+- **Track record**: past top picks followed with real prices, and a history check of every score and of the week and month signals.
+
+For learning only. Not financial advice.
