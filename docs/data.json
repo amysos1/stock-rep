@@ -1,250 +1,307 @@
 {
-  "updated": "Dec 22, 2026 at 8:40 PM ET",
+  "version": "3.2.0",
+  "updated": "Dec 23, 2026 at 3:10 PM ET",
   "demo": false,
-  "scanned": 531,
-  "skipped": 5,
+  "price_date": "2026-12-23",
+  "scanned": 4818,
+  "skipped": 118,
+  "liquid": 2908,
+  "bank_moves_30d": 0,
+  "sizes_known": 213,
   "closest_to_breakout": [
     {
-      "symbol": "VTR",
-      "readiness": 97.2
+      "symbol": "BNL",
+      "readiness": 97.2,
+      "chart_target": 18.79
     },
     {
-      "symbol": "BSX",
-      "readiness": 97.0
+      "symbol": "MDLN",
+      "readiness": 95.5,
+      "chart_target": 45.85
     },
     {
-      "symbol": "CCL",
-      "readiness": 95.5
+      "symbol": "GMRS",
+      "readiness": 95.2,
+      "chart_target": 13.57
     },
     {
-      "symbol": "CDW",
-      "readiness": 93.4
+      "symbol": "PAY",
+      "readiness": 95.2,
+      "chart_target": 39.53
     },
     {
-      "symbol": "UDR",
-      "readiness": 93.4
+      "symbol": "LRN",
+      "readiness": 93.4,
+      "chart_target": 90.69
     },
     {
-      "symbol": "PCG",
-      "readiness": 91.8
+      "symbol": "RDN",
+      "readiness": 92.7,
+      "chart_target": 38.8
     },
     {
-      "symbol": "T",
-      "readiness": 91.3
+      "symbol": "CURB",
+      "readiness": 92.2,
+      "chart_target": 30.82
     },
     {
-      "symbol": "SCHW",
-      "readiness": 90.3
+      "symbol": "ESRT",
+      "readiness": 92.0,
+      "chart_target": 6.01
     },
     {
-      "symbol": "CCI",
-      "readiness": 89.9
+      "symbol": "TPC",
+      "readiness": 91.8,
+      "chart_target": 114.09
     },
     {
-      "symbol": "PTC",
-      "readiness": 88.7
+      "symbol": "TRTX",
+      "readiness": 90.0,
+      "chart_target": 7.64
     },
     {
-      "symbol": "HONA",
-      "readiness": 88.5
+      "symbol": "CCAP",
+      "readiness": 89.9,
+      "chart_target": 10.92
     },
     {
-      "symbol": "PLD",
-      "readiness": 87.9
+      "symbol": "AVLN",
+      "readiness": 89.8,
+      "chart_target": 44.97
     }
   ],
   "broke_out": [
     {
+      "symbol": "MIAX",
+      "volume_vs_normal": 4.34
+    },
+    {
+      "symbol": "IMMR",
+      "volume_vs_normal": 4.26
+    },
+    {
+      "symbol": "CARS",
+      "volume_vs_normal": 3.84
+    },
+    {
       "symbol": "MOS",
-      "above_old_high": 0.0148
+      "volume_vs_normal": 3.66
     },
     {
-      "symbol": "GM",
-      "above_old_high": 0.0702
+      "symbol": "SPH",
+      "volume_vs_normal": 2.76
     },
     {
-      "symbol": "FOX",
-      "above_old_high": 0.0063
+      "symbol": "NHP",
+      "volume_vs_normal": 2.65
     },
     {
-      "symbol": "CSCO",
-      "above_old_high": 0.004
+      "symbol": "RDWR",
+      "volume_vs_normal": 2.39
     },
     {
-      "symbol": "RDDT",
-      "above_old_high": 0.0519
+      "symbol": "UHT",
+      "volume_vs_normal": 2.36
     },
     {
-      "symbol": "VZ",
-      "above_old_high": 0.0014
+      "symbol": "BNED",
+      "volume_vs_normal": 2.35
     },
     {
-      "symbol": "AVGO",
-      "above_old_high": 0.0242
+      "symbol": "NRP",
+      "volume_vs_normal": 2.29
     },
     {
-      "symbol": "SBAC",
-      "above_old_high": 0.0013
+      "symbol": "KODK",
+      "volume_vs_normal": 2.25
     },
     {
-      "symbol": "ECHO",
-      "above_old_high": 0.0008
-    },
-    {
-      "symbol": "WELL",
-      "above_old_high": 0.0042
-    },
-    {
-      "symbol": "RVTY",
-      "above_old_high": 0.0022
-    },
-    {
-      "symbol": "CPRT",
-      "above_old_high": 0.0069
+      "symbol": "UUUU",
+      "volume_vs_normal": 2.15
     }
   ],
-  "motley_fool_mentions": {
-    "BARK": 1,
-    "MLYS": 1,
-    "BRKA": 2,
-    "BRKB": 2,
-    "AXP": 1,
-    "BAC": 1,
-    "SNDK": 2,
-    "MU": 2,
-    "LULU": 2,
-    "NKE": 2,
-    "FMC": 1,
-    "AAPL": 2,
-    "AVGO": 3,
-    "FLO": 2,
-    "AQST": 1,
-    "HRL": 1,
-    "O": 1,
-    "VDE": 1,
-    "EPD": 1,
-    "ENB": 1,
-    "SEDG": 1,
-    "SPCX": 2,
-    "GILD": 1,
-    "ANT": 3,
-    "IBIT": 1,
-    "FBTC": 1,
-    "ETHA": 1,
-    "VPU": 1,
-    "HZN": 1,
-    "NEE": 1,
-    "BEP": 1,
-    "RWT": 1,
-    "NVDA": 2,
-    "AMD": 1,
-    "RXST": 1,
-    "CRCL": 1,
-    "AUDC": 1,
-    "AMZN": 2,
-    "TGT": 1,
-    "TSLA": 1,
-    "LCID": 1,
-    "RIVN": 1,
-    "KTCC": 1,
-    "KO": 1,
-    "PEP": 2,
-    "NFLX": 1,
-    "GLW": 1,
-    "SWIM": 1,
-    "MAGS": 1,
-    "GOOG": 1,
-    "GOOGL": 1,
-    "META": 1,
-    "PG": 1,
-    "MDT": 1,
-    "REYN": 1,
-    "NVO": 1,
-    "AXSM": 1,
-    "INTC": 1,
-    "CRC": 1,
-    "BKNG": 1,
-    "LIME": 1
-  },
+  "named_by_sites": [
+    "HBM",
+    "WMT",
+    "PAYX",
+    "JTAI"
+  ],
+  "sites": [
+    {
+      "name": "The Motley Fool",
+      "ok": true
+    },
+    {
+      "name": "Nasdaq.com Stocks",
+      "ok": false
+    },
+    {
+      "name": "Nasdaq.com Earnings",
+      "ok": false
+    },
+    {
+      "name": "MarketWatch",
+      "ok": true
+    },
+    {
+      "name": "CNBC Top News",
+      "ok": true
+    },
+    {
+      "name": "CNBC Finance",
+      "ok": true
+    },
+    {
+      "name": "Seeking Alpha",
+      "ok": true
+    },
+    {
+      "name": "Investing.com",
+      "ok": true
+    },
+    {
+      "name": "Benzinga Upgrades",
+      "ok": false
+    }
+  ],
   "calibration": {
     "base": {
-      "n": 168586,
-      "event": 0.3644727320180798,
-      "mean": 0.006369914148939229,
-      "median": 0.0038726573629649375,
-      "up": 0.5292373032161627
+      "n": 907295,
+      "event": 0.358000429849167,
+      "thit": 0.12894965642330647,
+      "tpct": 0.18811872907725258,
+      "mean": 0.010156577109117059,
+      "median": 0.0038942564975203986,
+      "up": 0.5239056756622709
     },
     "buckets": [
       {
         "name": "0 to 39",
         "lo": 0,
         "hi": 40,
-        "n": 66055,
-        "event": 0.11240632805995004,
-        "mean": 0.006802108458677115,
-        "median": 0.004403321131910998,
-        "up": 0.5301188403603058
+        "n": 385294,
+        "event": 0.12747148930427155,
+        "mean": 0.012488281840358896,
+        "median": 0.004322657360067317,
+        "up": 0.5226139000347786,
+        "thit": 0.05725808190817141,
+        "tpct": 0.2965298364674219
       },
       {
         "name": "40 to 59",
         "lo": 40,
         "hi": 60,
-        "n": 41866,
-        "event": 0.3858500931543496,
-        "mean": 0.007777157840680514,
-        "median": 0.004686413169894932,
-        "up": 0.534037166196914
+        "n": 226990,
+        "event": 0.39434336314375085,
+        "mean": 0.010022758575807955,
+        "median": 0.004124537742202228,
+        "up": 0.5245737697695934,
+        "thit": 0.14532865725131233,
+        "tpct": 0.16914793763359715
       },
       {
         "name": "60 to 74",
         "lo": 60,
         "hi": 75,
-        "n": 42471,
-        "event": 0.5886604977514068,
-        "mean": 0.004949384396534246,
-        "median": 0.002906481605008837,
-        "up": 0.5235337053518871
+        "n": 205442,
+        "event": 0.5978378325756174,
+        "mean": 0.006901392559116364,
+        "median": 0.0030985894406301284,
+        "up": 0.5218455817213618,
+        "thit": 0.18355637678488718,
+        "tpct": 0.12746295182290435
       },
       {
         "name": "75 to 100",
         "lo": 75,
         "hi": 101,
-        "n": 18194,
-        "event": 0.7071012421677476,
-        "mean": 0.004878601605585128,
-        "median": 0.003245582785225798,
-        "up": 0.5283060349565791
+        "n": 89569,
+        "event": 0.7074434235059005,
+        "mean": 0.007931870463715003,
+        "median": 0.003917821343401018,
+        "up": 0.5324945014458127,
+        "thit": 0.2657343454375527,
+        "tpct": 0.09693696633721549
       }
     ],
     "outlooks": [
       {
         "name": "Leaning up (score +3 or more)",
-        "n": 51860,
-        "mean": 0.005908622479645568,
-        "median": 0.0031965485496465718,
-        "up": 0.5249132279213267
+        "n": 275489,
+        "mean": 0.00872891813371515,
+        "median": 0.0035505047024428915,
+        "up": 0.5232150829978692
       },
       {
         "name": "Mixed",
-        "n": 103901,
-        "mean": 0.006798020812123286,
-        "median": 0.0041543713846867725,
-        "up": 0.5302451371979096
+        "n": 560408,
+        "mean": 0.010291818379925944,
+        "median": 0.0040917679397700635,
+        "up": 0.5254136272144581
       },
       {
         "name": "Leaning down (score -3 or less)",
-        "n": 40326,
-        "mean": 0.005712715547658974,
-        "median": 0.003856117306899054,
-        "up": 0.529435103903189
+        "n": 213438,
+        "mean": 0.010098019289151751,
+        "median": 0.003168510455206941,
+        "up": 0.5180520806979075
       }
     ],
     "allbase": {
-      "n": 196087,
-      "mean": 0.006339600735233527,
-      "median": 0.003812420990450871,
-      "up": 0.5286683971910427
+      "n": 1049335,
+      "mean": 0.009842080292217989,
+      "median": 0.003763314803074458,
+      "up": 0.5233390671234639
     },
-    "horizon": 10
+    "horizon": 10,
+    "target_days": 20,
+    "hz": {
+      "week": {
+        "days": 5,
+        "buy": {
+          "n": 492296,
+          "mean": 0.0032727899961173534,
+          "up": 0.5079484700261632
+        },
+        "sell": {
+          "n": 341382,
+          "mean": 0.005972990766167641,
+          "up": 0.5212401356837795
+        },
+        "mid": {
+          "n": 518088,
+          "mean": 0.003659771056845784,
+          "up": 0.5121021911335526
+        },
+        "all": {
+          "n": 1351766,
+          "mean": 0.004103030078113079,
+          "up": 0.5128972026223474
+        }
+      },
+      "month": {
+        "days": 21,
+        "buy": {
+          "n": 344625,
+          "mean": 0.016889333724975586,
+          "up": 0.524993833877403
+        },
+        "sell": {
+          "n": 259873,
+          "mean": 0.029925622045993805,
+          "up": 0.5568758585924664
+        },
+        "mid": {
+          "n": 612320,
+          "mean": 0.022583091631531715,
+          "up": 0.5437206036059576
+        },
+        "all": {
+          "n": 1216818,
+          "mean": 0.022538643330335617,
+          "up": 0.5412263789654657
+        }
+      }
+    }
   }
 }
