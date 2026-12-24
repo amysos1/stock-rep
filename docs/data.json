@@ -1,131 +1,126 @@
 {
   "version": "3.2.0",
-  "updated": "Dec 23, 2026 at 3:10 PM ET",
+  "updated": "Dec 23, 2026 at 8:53 PM ET",
   "demo": false,
-  "price_date": "2026-12-23",
-  "scanned": 4818,
-  "skipped": 118,
-  "liquid": 2908,
+  "price_date": "2026-12-22",
+  "scanned": 4816,
+  "skipped": 119,
+  "liquid": 2918,
   "bank_moves_30d": 0,
-  "sizes_known": 213,
+  "sizes_known": 203,
   "closest_to_breakout": [
     {
       "symbol": "BNL",
-      "readiness": 97.2,
+      "readiness": 98.4,
       "chart_target": 18.79
     },
     {
-      "symbol": "MDLN",
-      "readiness": 95.5,
-      "chart_target": 45.85
+      "symbol": "VTR",
+      "readiness": 98.4,
+      "chart_target": 94.47
+    },
+    {
+      "symbol": "PAYO",
+      "readiness": 96.0,
+      "chart_target": 7.29
+    },
+    {
+      "symbol": "HII",
+      "readiness": 95.7,
+      "chart_target": 350.7399
     },
     {
       "symbol": "GMRS",
-      "readiness": 95.2,
+      "readiness": 95.6,
       "chart_target": 13.57
     },
     {
-      "symbol": "PAY",
-      "readiness": 95.2,
-      "chart_target": 39.53
-    },
-    {
-      "symbol": "LRN",
-      "readiness": 93.4,
-      "chart_target": 90.69
-    },
-    {
-      "symbol": "RDN",
-      "readiness": 92.7,
-      "chart_target": 38.8
-    },
-    {
       "symbol": "CURB",
-      "readiness": 92.2,
-      "chart_target": 30.82
+      "readiness": 94.4,
+      "chart_target": 30.6418
     },
     {
-      "symbol": "ESRT",
-      "readiness": 92.0,
-      "chart_target": 6.01
+      "symbol": "CTRE",
+      "readiness": 94.3,
+      "chart_target": 41.42
     },
     {
-      "symbol": "TPC",
-      "readiness": 91.8,
-      "chart_target": 114.09
+      "symbol": "MOS",
+      "readiness": 94.2,
+      "chart_target": 24.4779
     },
     {
-      "symbol": "TRTX",
-      "readiness": 90.0,
-      "chart_target": 7.64
+      "symbol": "BR",
+      "readiness": 93.2,
+      "chart_target": 216.0043
     },
     {
-      "symbol": "CCAP",
-      "readiness": 89.9,
-      "chart_target": 10.92
+      "symbol": "OUT",
+      "readiness": 93.0,
+      "chart_target": 36.2456
     },
     {
-      "symbol": "AVLN",
-      "readiness": 89.8,
-      "chart_target": 44.97
+      "symbol": "DTIL",
+      "readiness": 92.6,
+      "chart_target": 9.98
+    },
+    {
+      "symbol": "MDLN",
+      "readiness": 92.6,
+      "chart_target": 45.85
     }
   ],
   "broke_out": [
     {
-      "symbol": "MIAX",
-      "volume_vs_normal": 4.34
+      "symbol": "SKIL",
+      "volume_vs_normal": 160.78
     },
     {
-      "symbol": "IMMR",
-      "volume_vs_normal": 4.26
+      "symbol": "WYY",
+      "volume_vs_normal": 13.0
     },
     {
-      "symbol": "CARS",
-      "volume_vs_normal": 3.84
+      "symbol": "CRTO",
+      "volume_vs_normal": 4.76
     },
     {
-      "symbol": "MOS",
-      "volume_vs_normal": 3.66
+      "symbol": "RFIL",
+      "volume_vs_normal": 4.64
+    },
+    {
+      "symbol": "KBR",
+      "volume_vs_normal": 3.86
+    },
+    {
+      "symbol": "SIF",
+      "volume_vs_normal": 3.73
     },
     {
       "symbol": "SPH",
-      "volume_vs_normal": 2.76
+      "volume_vs_normal": 2.84
     },
     {
-      "symbol": "NHP",
-      "volume_vs_normal": 2.65
-    },
-    {
-      "symbol": "RDWR",
-      "volume_vs_normal": 2.39
-    },
-    {
-      "symbol": "UHT",
-      "volume_vs_normal": 2.36
-    },
-    {
-      "symbol": "BNED",
-      "volume_vs_normal": 2.35
-    },
-    {
-      "symbol": "NRP",
-      "volume_vs_normal": 2.29
+      "symbol": "IA",
+      "volume_vs_normal": 2.64
     },
     {
       "symbol": "KODK",
-      "volume_vs_normal": 2.25
+      "volume_vs_normal": 2.54
     },
     {
-      "symbol": "UUUU",
-      "volume_vs_normal": 2.15
+      "symbol": "SKYD",
+      "volume_vs_normal": 2.38
+    },
+    {
+      "symbol": "NRP",
+      "volume_vs_normal": 2.3
+    },
+    {
+      "symbol": "TASK",
+      "volume_vs_normal": 2.28
     }
   ],
-  "named_by_sites": [
-    "HBM",
-    "WMT",
-    "PAYX",
-    "JTAI"
-  ],
+  "named_by_sites": [],
   "sites": [
     {
       "name": "The Motley Fool",
@@ -166,92 +161,92 @@
   ],
   "calibration": {
     "base": {
-      "n": 907295,
-      "event": 0.358000429849167,
-      "thit": 0.12894965642330647,
-      "tpct": 0.18811872907725258,
-      "mean": 0.010156577109117059,
-      "median": 0.0038942564975203986,
-      "up": 0.5239056756622709
+      "n": 907905,
+      "event": 0.35806830009747714,
+      "thit": 0.12872609051742717,
+      "tpct": 0.18782612364613804,
+      "mean": 0.010169296259871405,
+      "median": 0.0038591743837097514,
+      "up": 0.5236781381311921
     },
     "buckets": [
       {
         "name": "0 to 39",
         "lo": 0,
         "hi": 40,
-        "n": 385294,
-        "event": 0.12747148930427155,
-        "mean": 0.012488281840358896,
-        "median": 0.004322657360067317,
-        "up": 0.5226139000347786,
-        "thit": 0.05725808190817141,
-        "tpct": 0.2965298364674219
+        "n": 385181,
+        "event": 0.12746994270226206,
+        "mean": 0.012542756417270389,
+        "median": 0.00435645981590338,
+        "up": 0.5228269307156895,
+        "thit": 0.05726143988263468,
+        "tpct": 0.29601986489298016
       },
       {
         "name": "40 to 59",
         "lo": 40,
         "hi": 60,
-        "n": 226990,
-        "event": 0.39434336314375085,
-        "mean": 0.010022758575807955,
-        "median": 0.004124537742202228,
-        "up": 0.5245737697695934,
-        "thit": 0.14532865725131233,
-        "tpct": 0.16914793763359715
+        "n": 227220,
+        "event": 0.3941378399788751,
+        "mean": 0.010043400483536358,
+        "median": 0.004005112475032879,
+        "up": 0.5239239503564828,
+        "thit": 0.14497393625656102,
+        "tpct": 0.1689396043875353
       },
       {
         "name": "60 to 74",
         "lo": 60,
         "hi": 75,
-        "n": 205442,
-        "event": 0.5978378325756174,
-        "mean": 0.006901392559116364,
-        "median": 0.0030985894406301284,
-        "up": 0.5218455817213618,
-        "thit": 0.18355637678488718,
-        "tpct": 0.12746295182290435
+        "n": 205744,
+        "event": 0.597708803172875,
+        "mean": 0.006872865057367142,
+        "median": 0.00305242092922009,
+        "up": 0.5213906602379657,
+        "thit": 0.18308058828503077,
+        "tpct": 0.12739680265326636
       },
       {
         "name": "75 to 100",
         "lo": 75,
         "hi": 101,
-        "n": 89569,
-        "event": 0.7074434235059005,
-        "mean": 0.007931870463715003,
-        "median": 0.003917821343401018,
-        "up": 0.5324945014458127,
-        "thit": 0.2657343454375527,
-        "tpct": 0.09693696633721549
+        "n": 89760,
+        "event": 0.7070187165775401,
+        "mean": 0.007858859793068707,
+        "median": 0.0038436076175251133,
+        "up": 0.531951871657754,
+        "thit": 0.2648453760676956,
+        "tpct": 0.09675640793432672
       }
     ],
     "outlooks": [
       {
         "name": "Leaning up (score +3 or more)",
-        "n": 275489,
-        "mean": 0.00872891813371515,
-        "median": 0.0035505047024428915,
-        "up": 0.5232150829978692
+        "n": 276008,
+        "mean": 0.008858169186118666,
+        "median": 0.003490411012596395,
+        "up": 0.522916002434712
       },
       {
         "name": "Mixed",
-        "n": 560408,
-        "mean": 0.010291818379925944,
-        "median": 0.0040917679397700635,
-        "up": 0.5254136272144581
+        "n": 560622,
+        "mean": 0.010259650055063064,
+        "median": 0.0040596781818724725,
+        "up": 0.5251916621181474
       },
       {
         "name": "Leaning down (score -3 or less)",
-        "n": 213438,
-        "mean": 0.010098019289151751,
-        "median": 0.003168510455206941,
-        "up": 0.5180520806979075
+        "n": 213569,
+        "mean": 0.010267701167089163,
+        "median": 0.0031442605944700386,
+        "up": 0.5179122438181571
       }
     ],
     "allbase": {
-      "n": 1049335,
-      "mean": 0.009842080292217989,
-      "median": 0.003763314803074458,
-      "up": 0.5233390671234639
+      "n": 1050199,
+      "mean": 0.00989295720567804,
+      "median": 0.0037279512799501813,
+      "up": 0.5231132385386008
     },
     "horizon": 10,
     "target_days": 20,
@@ -259,47 +254,47 @@
       "week": {
         "days": 5,
         "buy": {
-          "n": 492296,
-          "mean": 0.0032727899961173534,
-          "up": 0.5079484700261632
+          "n": 493317,
+          "mean": 0.003306740429252386,
+          "up": 0.507499234771962
         },
         "sell": {
-          "n": 341382,
-          "mean": 0.005972990766167641,
-          "up": 0.5212401356837795
+          "n": 342768,
+          "mean": 0.005927566904574633,
+          "up": 0.5212446902861411
         },
         "mid": {
-          "n": 518088,
-          "mean": 0.003659771056845784,
-          "up": 0.5121021911335526
+          "n": 517585,
+          "mean": 0.003701436100527644,
+          "up": 0.5123061912536105
         },
         "all": {
-          "n": 1351766,
-          "mean": 0.004103030078113079,
-          "up": 0.5128972026223474
+          "n": 1353670,
+          "mean": 0.00412128446623683,
+          "up": 0.512817747309167
         }
       },
       "month": {
         "days": 21,
         "buy": {
-          "n": 344625,
-          "mean": 0.016889333724975586,
-          "up": 0.524993833877403
+          "n": 345543,
+          "mean": 0.017217738553881645,
+          "up": 0.5251415887458291
         },
         "sell": {
-          "n": 259873,
-          "mean": 0.029925622045993805,
-          "up": 0.5568758585924664
+          "n": 259053,
+          "mean": 0.030778948217630386,
+          "up": 0.55961135366122
         },
         "mid": {
-          "n": 612320,
-          "mean": 0.022583091631531715,
-          "up": 0.5437206036059576
+          "n": 613805,
+          "mean": 0.023314567282795906,
+          "up": 0.545404485137788
         },
         "all": {
-          "n": 1216818,
-          "mean": 0.022538643330335617,
-          "up": 0.5412263789654657
+          "n": 1218401,
+          "mean": 0.023172538727521896,
+          "up": 0.5426784777753794
         }
       }
     }
