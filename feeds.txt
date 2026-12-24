@@ -1,12 +1,27 @@
-# Websites the Picks tab reads. One per line:  Name | feed address
-# Add a line to read another site, put a # in front of a line to turn one off.
+# Websites and news searches the Picks tab reads. One per line:  Name | feed address
+# Put a # in front of a line to turn it off. Add a line to read another site.
 # Only each site's public headline feed is read. Article pages are never copied.
+# Some addresses below are unverified guesses; the Picks > Sources table shows which ones loaded.
+# Google News lines are searches: each story names its own publisher (Reuters, Barron's, etc.).
 The Motley Fool | http://feeds.fool.com/usmf/foolwatch
+Seeking Alpha | https://seekingalpha.com/feed.xml
 Nasdaq.com Stocks | https://www.nasdaq.com/feed/rssoutbound?category=Stocks
 Nasdaq.com Earnings | https://www.nasdaq.com/feed/rssoutbound?category=Earnings
 MarketWatch | https://feeds.marketwatch.com/marketwatch/topstories
 CNBC Top News | https://www.cnbc.com/id/100003114/device/rss/rss.html
 CNBC Finance | https://www.cnbc.com/id/10000664/device/rss/rss.html
-Seeking Alpha | https://seekingalpha.com/feed.xml
-Investing.com | https://www.investing.com/rss/news.rss
+Yahoo Finance | https://finance.yahoo.com/news/rssindex
+Benzinga | https://www.benzinga.com/feed
 Benzinga Upgrades | https://feeds2.benzinga.com/topic/top-upgrades
+InvestorPlace | https://investorplace.com/feed/
+24/7 Wall St. | https://247wallst.com/feed/
+Investopedia | https://www.investopedia.com/feedbuilder/feed/getfeed?feedName=rss_headline
+Barron's | https://www.barrons.com/xml/rss/3_7510
+WSJ Markets | https://feeds.content.dowjones.io/public/rss/RSSMarketsMain
+Investing.com | https://www.investing.com/rss/news.rss
+Google News: analyst upgrades and downgrades | https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=stock+analyst+upgrade+OR+downgrade+when:3d
+Google News: price targets | https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=stock+%22price+target%22+raised+OR+lowered+OR+cut+when:3d
+Google News: overweight and underweight | https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=stock+overweight+OR+underweight+OR+outperform+OR+underperform+analyst+when:3d
+Google News: stocks to buy | https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=%22stocks+to+buy%22+OR+%22stock+to+buy%22+when:3d
+Google News: stocks to sell | https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=%22stocks+to+sell%22+OR+%22sell+rating%22+OR+%22stock+to+avoid%22+when:3d
+Google News: breakout stocks | https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=stock+breakout+OR+%22breaks+out%22+when:3d

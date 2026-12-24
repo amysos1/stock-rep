@@ -84,6 +84,57 @@
     var names = Array.from(new Set(a.map(function (x) { return x.source; })));
     return { up: u, down: d, n: a.length, sites: names.length, names: names };
   }
+  // ------------------------------------------------------------ chart patterns and setup stages
+  // Shapes from the forex.com guide "11 chart patterns you should know". The finder (bw_patterns.py) works on closing prices.
+  function mir(p) { return p.map(function (q) { return [q[0], 1 - q[1]]; }); }
+  var SH = {
+    stairu: [[0, .05], [.12, .3], [.22, .18], [.4, .5], [.5, .36], [.7, .75], [.8, .62], [1, .85]],
+    asc: [[0, .2], [.1, .8], [.25, .3], [.4, .8], [.55, .45], [.7, .8], [.85, .6], [1, .95]],
+    sym: [[0, .5], [.1, .95], [.28, .1], [.45, .8], [.6, .25], [.75, .65], [.88, .42], [1, .6]],
+    bflag: [[0, .05], [.35, .8], [.45, .72], [.55, .78], [.65, .65], [.75, .72], [.85, .6], [1, .95]],
+    fwedge: [[0, .9], [.1, .98], [.25, .4], [.4, .85], [.55, .35], [.7, .7], [.8, .4], [1, .85]],
+    dbot: [[0, .8], [.15, .15], [.5, .65], [.75, .15], [1, .85]],
+    ihns: [[0, .9], [.12, .45], [.25, .65], [.45, .05], [.65, .65], [.8, .45], [1, .85]],
+    rbot: [[0, .85], [.1, .5], [.25, .22], [.5, .1], [.75, .22], [.9, .5], [1, .8]],
+    cup: [[0, .8], [.1, .5], [.3, .15], [.5, .1], [.7, .2], [.85, .6], [.9, .78], [.95, .65], [1, .9]]
+  };
+  var PAT = {
+    stairu: { n: 'Ascending staircase', b: 'u', k: 'Trend', y: .85, s: SH.stairu, what: 'Price keeps making higher highs and higher lows, like climbing steps.', read: 'An established uptrend. Traders try to buy the small pullbacks (the dips) instead of chasing the highs.', trig: 'There is no single trigger. The idea fails if price falls below the last higher low.' },
+    staird: { n: 'Descending staircase', b: 'd', k: 'Trend', s: mir(SH.stairu), what: 'Price keeps making lower highs and lower lows.', read: 'An established downtrend. Traders sell the small rallies or stay away.', trig: 'There is no single trigger. The idea fails if price rises above the last lower high.' },
+    asc: { n: 'Ascending triangle', b: 'u', k: 'Continuation', y: .8, s: SH.asc, what: 'A flat ceiling with rising lows pushing up into it.', read: 'Buyers pay more on every dip while sellers defend one price. Pressure builds, and it usually resolves upward.', trig: 'A close above the flat ceiling, ideally on higher volume.' },
+    desc: { n: 'Descending triangle', b: 'd', k: 'Continuation', y: .2, s: mir(SH.asc), what: 'A flat floor with falling highs pushing down onto it.', read: 'Sellers accept less on every bounce while buyers defend one price. It usually resolves downward.', trig: 'A close below the flat floor, ideally on a volume spike.' },
+    sym: { n: 'Symmetrical triangle', b: 'e', k: 'Continuation', s: SH.sym, what: 'Highs get lower and lows get higher, so price squeezes toward a point.', read: 'A pause before a move. It can break either way. If there was a trend before, that direction is slightly favored.', trig: 'A close outside either line. Wait a day or two to confirm.' },
+    bflag: { n: 'Bull flag', b: 'u', k: 'Continuation', y: .8, s: SH.bflag, what: 'A sharp rise (the pole) followed by a small, tidy drift down or sideways (the flag).', read: 'A short rest in a strong run. The run often continues.', trig: 'A close above the top of the flag. The target adds the pole height to that level.' },
+    rflag: { n: 'Bear flag', b: 'd', k: 'Continuation', y: .2, s: mir(SH.bflag), what: 'A sharp drop (the pole) followed by a small, tidy drift up or sideways (the flag).', read: 'A short bounce in a strong fall. The fall often continues.', trig: 'A close below the bottom of the flag. The target subtracts the pole height.' },
+    fwedge: { n: 'Falling wedge', b: 'u', k: 'Reversal', y: .85, s: SH.fwedge, what: 'Both lines slope down, but the upper one falls faster, so price squeezes in.', read: 'Selling is losing steam. Often a bullish turn.', trig: 'A close above the upper line. Breaks can fail, so many wait for confirmation.' },
+    rwedge: { n: 'Rising wedge', b: 'd', k: 'Reversal', y: .15, s: mir(SH.fwedge).map(function (q) { return [q[0], q[1]]; }), what: 'Both lines slope up, but the lower one rises faster, so price squeezes in.', read: 'Buying is losing steam. Often a bearish turn.', trig: 'A close below the lower line. Breaks can fail, so many wait for confirmation.' },
+    dbot: { n: 'Double bottom', b: 'u', k: 'Reversal', y: .65, s: SH.dbot, what: 'Price falls to a low, bounces, falls back to about the same low, then bounces again: a W.', read: 'Sellers failed twice at the same level. A bullish turn.', trig: 'A close above the high of the bounce between the two lows (the neckline).' },
+    dtop: { n: 'Double top', b: 'd', k: 'Reversal', y: .35, s: mir(SH.dbot), what: 'Price rises to a high, dips, rises back to about the same high, then falls again: an M.', read: 'Buyers failed twice at the same level. A bearish turn.', trig: 'A close below the low of the dip between the two highs (the neckline).' },
+    hns: { n: 'Head and shoulders', b: 'd', k: 'Reversal', y: .35, s: mir(SH.ihns), what: 'Three peaks. The middle one (the head) is the tallest, the outer two (shoulders) are lower. A line under the two dips is the neckline.', read: 'Each push up is weaker than the last. A bearish turn.', trig: 'A close below the neckline.' },
+    ihns: { n: 'Inverse head and shoulders', b: 'u', k: 'Reversal', y: .65, s: SH.ihns, what: 'Three dips. The middle one (the head) is the deepest, the outer two (shoulders) are shallower. A line over the two bounces is the neckline.', read: 'Each push down is weaker than the last. A bullish turn.', trig: 'A close above the neckline.' },
+    rbot: { n: 'Rounded bottom', b: 'u', k: 'Reversal', y: .8, s: SH.rbot, what: 'A slow, smooth curve down and back up, like a bowl.', read: 'Selling fades gradually and buyers take over. A bullish turn.', trig: 'Price climbing back to the level where the bowl began.' },
+    rtop: { n: 'Rounded top', b: 'd', k: 'Reversal', y: .2, s: mir(SH.rbot), what: 'A slow, smooth curve up and back down, like an upside-down bowl.', read: 'Buying fades gradually and sellers take over. A bearish turn.', trig: 'Price falling back to the level where the curve began.' },
+    cup: { n: 'Cup and handle', b: 'u', k: 'Continuation', y: .8, s: SH.cup, what: 'A bowl-shaped base followed by a small dip (the handle).', read: 'A recovery that pauses before trying for new highs. Bullish.', trig: 'A close above the rim of the cup.' }
+  };
+  var PAT_ORDER = ['dbot', 'ihns', 'rbot', 'cup', 'asc', 'bflag', 'fwedge', 'stairu', 'sym', 'dtop', 'hns', 'rtop', 'rwedge', 'desc', 'rflag', 'staird'];
+  function patSvg(key, w, hgt) {
+    var P = PAT[key], W = w || 150, H = hgt || 70, pad = 6;
+    var svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': P.n + ' shape' });
+    function X(x) { return pad + x * (W - 2 * pad); }
+    function Y(y) { return pad + (1 - y) * (H - 2 * pad); }
+    if (P.y != null) svg.appendChild(sv('line', { x1: pad, x2: W - pad, y1: Y(P.y), y2: Y(P.y), stroke: '#8a5cd6', 'stroke-width': 1.3, 'stroke-dasharray': '4 3' }));
+    svg.appendChild(sv('path', { d: P.s.map(function (q, i) { return (i ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1); }).join(''), fill: 'none', stroke: P.b === 'd' ? '#bf4f43' : P.b === 'u' ? '#1a7545' : '#587263', 'stroke-width': 2.2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    return svg;
+  }
+  function patOf(r) {
+    var p = r && r.pat;
+    if (!p || !PAT[p[0]]) return null;
+    return { key: p[0], name: PAT[p[0]].n, bias: p[1], state: p[2], trig: p[3], tgt: p[4], stop: p[5], conf: p[6], lines: p[7] || [] };
+  }
+  function patLabel(p) { return p.name + (p.state === 'c' ? ' (just confirmed)' : ' (forming)'); }
+  var STG = { B: ['Building a base', 'up', 'Quiet, low in its recent range and not yet through its high: the buy-low zone.'], N: ['Near a breakout', 'watch', 'Within 3% of its 20-day high.'], K: ['Breaking out', 'up', 'Closed above its 20-day high and not yet stretched.'],
+    R: ['Running up', 'watch', 'Above its 20-day high and already well above its 20-day average.'], T: ['Tired at the top', 'down', 'Ran up, sits near its highs, and shows signs of tiring: the sell-high zone.'], D: ['Downtrend', 'down', 'Below its 50-day average, which is falling under the 20-day average.'], '-': ['No clear setup', 'none', 'Does not match a buy-low or sell-high setup.'] };
+
   function pillEl(text, cls, tip) { return h('span', { class: 'pill ' + cls, text: text, title: tip || null }); }
   function scoreCell(s) {
     var i = h('i'); i.style.width = Math.round(s) + '%';
@@ -122,11 +173,11 @@
   }
 
   // ------------------------------------------------------------ chart
-  var OPT = { days: 126, sma20: true, sma50: true, hi: true, box: true, tgt: true, bb: false, vol: true, rsi: false, macd: false };
+  var OPT = { days: 126, sma20: true, sma50: true, hi: true, box: true, tgt: true, bb: false, vol: true, rsi: false, macd: false, pat: true };
   var LAYERS = [
     ['sma20', '20-day average', '#e0892f'], ['sma50', '50-day average', '#2f9e63'], ['hi', '20-day high', '#587263'],
     ['box', 'Recent range', '#9bd8b4'], ['tgt', 'Target', '#8a5cd6'], ['bb', 'Bollinger bands', '#8fb09d'],
-    ['vol', 'Volume', '#a8d9bd'], ['rsi', 'RSI', '#587263'], ['macd', 'MACD', '#587263']
+    ['vol', 'Volume', '#a8d9bd'], ['rsi', 'RSI', '#587263'], ['macd', 'MACD', '#587263'], ['pat', 'Chart pattern', '#c2468a']
   ];
 
   function drawChart(sym, opt) {
@@ -142,6 +193,7 @@
     var e12 = ema(c, 12), e26 = ema(c, 26), mac = e12.map(function (x, i) { return x - e26[i]; }), sig = ema(mac, 9), hist = mac.map(function (x, i) { return x - sig[i]; });
     var r = BY[sym];
     var hi = r ? r.hi : null, lo = r ? r.lo : null, tgt = r ? r.tgt : null;
+    var pt = opt.pat && r ? patOf(r) : null;
     var W = window.innerWidth < 600 ? 460 : 780, L = 54, Rr = 10, gap = 16, panels = [];
     var hP = 300, hV = 56, hR = 66, hM = 66;
     var H = 12 + hP;
@@ -158,6 +210,7 @@
     if (opt.hi && hi != null) vals.push(hi);
     if (opt.box && lo != null) vals.push(lo);
     if (opt.tgt && tgt != null) vals.push(tgt);
+    if (pt) pt.lines.forEach(function (l) { vals.push(l[1]); vals.push(l[3]); });
     var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), pad = (mx - mn) * 0.06 || 1;
     mn -= pad; mx += pad;
     function Y(x) { return 12 + (1 - (x - mn) / (mx - mn)) * (hP - 12 - 4); }
@@ -188,6 +241,14 @@
     if (opt.tgt && tgt != null) {
       svg.appendChild(sv('line', { x1: X(bx0), x2: W - Rr, y1: Y(tgt), y2: Y(tgt), stroke: '#8a5cd6', 'stroke-width': 1.6, 'stroke-dasharray': '2 4' }));
       svg.appendChild(sv('text', { x: W - Rr, y: Y(tgt) - 4, 'text-anchor': 'end', fill: '#8a5cd6' }, 'chart target ' + tgt.toFixed(2)));
+    }
+    if (pt) {
+      pt.lines.forEach(function (l) {
+        var i0 = n - 1 - l[0], i1 = n - 1 - l[2];
+        if (i1 < st) return;
+        svg.appendChild(sv('line', { x1: X(Math.max(i0, st)), x2: X(i1), y1: Y(l[1] + (i0 < st ? (l[3] - l[1]) * (st - i0) / (i1 - i0) : 0)), y2: Y(l[3]), stroke: '#c2468a', 'stroke-width': l[4] === 't' ? 1.5 : 2.2, 'stroke-dasharray': l[4] === 't' ? '6 4' : null, opacity: l[4] === 't' ? .9 : .85, 'stroke-linecap': 'round' }));
+      });
+      svg.appendChild(sv('text', { x: L + 4, y: 24, fill: '#c2468a' }, pt.name + (pt.state === 'c' ? ' (confirmed)' : ' (forming)')));
     }
     if (opt.sma50) svg.appendChild(sv('path', { d: path(s50, Y), fill: 'none', stroke: '#2f9e63', 'stroke-width': 1.9 }));
     if (opt.sma20) svg.appendChild(sv('path', { d: path(s20, Y), fill: 'none', stroke: '#e0892f', 'stroke-width': 1.7 }));
@@ -268,6 +329,7 @@
     if (opt.tgt) li('#8a5cd6', 'dotted', 'Chart target (purple dotted)', 'The "measured move": the height of the recent range added on top of its high' + (r.tgt ? ' (' + money(r.tgt) + ', ' + pct(r.tpct, 0) + ' from the latest close)' : '') + '. It is a common chart rule of thumb for how far a breakout might run, not a forecast.');
     if (opt.bb) li('#8fb09d', null, 'Bollinger bands (thin lines)', 'Two lines two standard deviations either side of the 20-day average. When they squeeze close together, price has been unusually quiet, and a bigger move often follows (direction unknown).');
     if (opt.vol) li('#8fd3ac', null, 'Volume bars', 'How many shares traded each day. Green bars are days that closed up, red days closed down. A breakout on tall bars is more believable than one on short bars.' + (r.vr5 != null ? ' The last 5 days traded ' + r.vr5.toFixed(1) + 'x their normal amount.' : ''));
+    if (opt.pat) { var pp = patOf(r); if (pp) li('#c2468a', null, 'Chart pattern (pink)', 'The site found a ' + pp.name.toLowerCase() + ' in the closing prices. Solid pink lines trace the shape; the dashed pink line is the level that would confirm it' + (pp.trig != null ? ' (' + money(pp.trig) + ')' : '') + '. See the pattern card for what it means.'); }
     if (opt.rsi) li('#587263', null, 'RSI panel', 'Scores recent moves from 0 to 100. Above 70 means stretched upward, below 30 means stretched downward. Breakouts tend to start with RSI between 50 and 70.' + (r.rsi != null ? ' Latest reading: ' + Math.round(r.rsi) + '.' : ''));
     if (opt.macd) li('#e0892f', null, 'MACD panel', 'The orange line is the fast average minus the slow average of price; the green line is its own 9-day average. Bars show the gap: green bars mean upward momentum is building, red bars mean it is fading.');
     return ul;
@@ -386,12 +448,51 @@
   }
 
   // ------------------------------------------------------------ TODAY
-  var celebrated = false, TD = { sort: 'strength', size: '' }, TD_MORE = false, TD_N = 30;
+  var BULL = ['dbot', 'ihns', 'rbot', 'fwedge', 'cup', 'asc', 'bflag', 'stairu', 'sym'];
+  function bullPat(r) { var p = patOf(r); return p && p.bias === 'u' && p.state === 'f' && BULL.indexOf(p.key) >= 0 ? p : null; }
+  function buyRow(r, showHold) {
+    var p = bullPat(r), trg = p && p.trig != null ? p.trig : r.hi, fail = p && p.stop != null ? p.stop : r.lo, tg = p && p.tgt != null ? p.tgt : r.tgt, sz = sizeOf(r.sym), hd = holdOf(r);
+    var bits = [p ? p.name + ' forming' : 'Quiet base', 'breakout level ' + money(trg) + ' (' + pct(trg / r.price - 1, 0) + ')', 'target ' + money(tg) + ' (' + pct(tg / r.price - 1, 0) + ')', 'idea fails below ' + money(fail)];
+    if (showHold !== false && hd.c === 'up') bits.push('hold ' + hd.t);
+    return h('li', { tabindex: 0, role: 'link', onclick: function () { goSym(r.sym); }, onkeydown: function (e) { if (e.key === 'Enter') goSym(r.sym); } },
+      h('span', { class: 'sym', text: r.sym }),
+      h('span', { class: 'grow' }, h('div', { class: 'small', text: r.name }), h('div', { class: 'muted small wrap', text: bits.join(' · ') })),
+      h('span', { class: 'hide-s' }, countsPill(r.sym)),
+      sz ? h('span', { class: 'hide-s' }, pillEl(sz, 'none', 'Company size by market value')) : null,
+      h('span', { class: 'n small', text: money(r.price) }),
+      r.rr != null ? pillEl(r.rr.toFixed(1) + ' : 1', 'mixed', 'Reward vs risk: the distance up to the target compared with the distance down to where the idea fails') : null,
+      pillEl(String(Math.round(r.bs)), 'up', 'Buy-low score out of 100'));
+  }
+  var TIRED = { m: 'momentum fading', d: 'RSI lower than at its last high', h: 'heavy selling this week', l: 'just closed below its 20-day average' };
+  function sellReasons(r) {
+    var out = [], p = patOf(r);
+    if (r.r60 != null && r.r60 >= 0.15) out.push('up ' + Math.round(r.r60 * 100) + '% in 3 months');
+    if (r.e20 >= 0.05) out.push(Math.round(r.e20 * 100) + '% above its 20-day average');
+    if (r.rsi > 65) out.push('RSI ' + Math.round(r.rsi) + (r.rsi >= 70 ? ' (stretched)' : ''));
+    (r.tr || []).forEach(function (k) { out.push(TIRED[k]); });
+    if (p && p.bias === 'd' && ['dtop', 'hns', 'rwedge', 'rtop'].indexOf(p.key) >= 0) out.push(patLabel(p).toLowerCase());
+    return out;
+  }
+  function sellRow(r) {
+    var sz = sizeOf(r.sym), why = sellReasons(r), avg = r.price / (1 + r.e20);
+    return h('li', { tabindex: 0, role: 'link', onclick: function () { goSym(r.sym); }, onkeydown: function (e) { if (e.key === 'Enter') goSym(r.sym); } },
+      h('span', { class: 'sym', text: r.sym }),
+      h('span', { class: 'grow' }, h('div', { class: 'small', text: r.name }), h('div', { class: 'muted small wrap', text: why.slice(0, 5).join(' · ') + ' · re-check on a close below ' + money(avg) + ' (20-day average)' })),
+      h('span', { class: 'hide-s' }, countsPill(r.sym)),
+      sz ? h('span', { class: 'hide-s' }, pillEl(sz, 'none', 'Company size by market value')) : null,
+      h('span', { class: 'n small', text: money(r.price) }),
+      h('span', { class: 'n small ' + tone(r.d20), text: pct(r.d20, 0) }),
+      pillEl(String(Math.round(r.ss)), 'down', 'Sell-high score out of 100'));
+  }
+  var celebrated = false, TD = { sort: 'strength', size: '', bp: '', sp: '' }, TD_MORE = false, TD_N = 30;
   function viewToday() {
     var liquid = R.filter(function (r) { return r.liq; });
     var inside = liquid.filter(function (r) { return r.st === 'i'; }).sort(function (a, b) { return b.score - a.score; });
     var broke = liquid.filter(function (r) { return r.st === 'a'; }).sort(function (a, b) { return (b.vr5 || 0) - (a.vr5 || 0); });
     var near = inside.filter(function (r) { return r.gap <= 0.03; }).length;
+    var BUYS = liquid.filter(function (r) { return r.stg === 'B' && r.bs != null; }).sort(function (a, b) { return b.bs - a.bs; });
+    var SELLS = liquid.filter(function (r) { return r.stg === 'T' && r.ss != null; }).sort(function (a, b) { return b.ss - a.ss; });
+    var shapes = liquid.filter(function (r) { var p = patOf(r); return p && p.key.indexOf('stair') < 0; }).length;
     var talk = Object.keys(M).filter(function (s) { return BY[s]; }).sort(function (a, b) { return M[b].length - M[a].length || BY[b].score - BY[a].score; });
     var el = h('div', { class: 'stack' });
     function redraw() { var nv = viewToday(); if (el.parentNode) el.parentNode.replaceChild(nv, el); }
@@ -405,13 +506,14 @@
     }
     el.appendChild(h('div', { class: 'stats' },
       h('div', { class: 'stat' }, h('b', { text: R.length.toLocaleString('en-US') }), h('span', { text: 'US stocks scanned' })),
-      h('div', { class: 'stat' }, h('b', { text: String(near) }), h('span', { text: 'liquid stocks within 3% of a breakout' })),
-      h('div', { class: 'stat' }, h('b', { text: String(broke.length) }), h('span', { text: 'liquid stocks above their 20-day high' })),
+      h('div', { class: 'stat' }, h('b', { text: String(BUYS.length) }), h('span', { text: 'in the buy-low zone' })),
+      h('div', { class: 'stat' }, h('b', { text: String(SELLS.length) }), h('span', { text: 'in the sell-high zone' })),
+      h('div', { class: 'stat' }, h('b', { text: String(shapes) }), h('span', { text: 'chart patterns spotted' })),
       h('div', { class: 'stat' }, h('b', { text: String(talk.length) }), h('span', { text: 'stocks named by the sites on Picks' })),
       h('div', { class: 'panel soft', style: 'flex:1;min-width:260px;padding:8px 14px' }, h('label', { class: 'small muted', for: 'symsearch', text: 'Look up any stock' }), symSearch(goSym))));
     if (META.demo) el.appendChild(h('p', { class: 'notice bad', text: 'PRACTICE DATA. These stocks are made up so you can preview the design. The real site only ever uses real prices.' }));
 
-    var sig = h('div', { class: 'panel' });
+    var sig = h('div', { class: 'plain' });
     function sigRow(r, t, i, side) {
       var why = [];
       (r.hz[i] || []).forEach(function (v, j) { if (v === side) why.push(HZS[i].checks[j][side > 0 ? 1 : 2]); });
@@ -431,11 +533,17 @@
     sell.sort(function (a, b) { return a[1] - b[1] || a[0].score - b[0].score; });
     var chips = h('div', { class: 'chips' });
     HZS.forEach(function (x, k) { chips.appendChild(h('button', { class: 'chip' + (k === i ? ' on' : ''), type: 'button', text: x.label, onclick: function () { HZ_SEL = k; redraw(); } })); });
-    var sizes = h('div', { class: 'chips' });
-    [['', 'All sizes']].concat(SIZES).forEach(function (x) { sizes.appendChild(h('button', { class: 'chip' + (TD.size === x[0] ? ' on' : ''), type: 'button', text: x[1], onclick: function () { TD.size = x[0]; redraw(); } })); });
-    var sortSel = h('select', { 'aria-label': 'Order', style: 'width:auto' });
-    [['strength', 'Strongest signal first'], ['low', 'Price: low to high'], ['high', 'Price: high to low']].forEach(function (o) { var op = h('option', { value: o[0], text: o[1] }); if (TD.sort === o[0]) op.selected = true; sortSel.appendChild(op); });
-    sortSel.addEventListener('change', function () { TD.sort = sortSel.value; redraw(); });
+    function mkSizes() {
+      var sizes = h('div', { class: 'chips' });
+      [['', 'All sizes']].concat(SIZES).forEach(function (x) { sizes.appendChild(h('button', { class: 'chip' + (TD.size === x[0] ? ' on' : ''), type: 'button', text: x[1], onclick: function () { TD.size = x[0]; redraw(); } })); });
+      return sizes;
+    }
+    function mkSort() {
+      var sortSel = h('select', { 'aria-label': 'Order', style: 'width:auto' });
+      [['strength', 'Strongest signal first'], ['low', 'Price: low to high'], ['high', 'Price: high to low']].forEach(function (o) { var op = h('option', { value: o[0], text: o[1] }); if (TD.sort === o[0]) op.selected = true; sortSel.appendChild(op); });
+      sortSel.addEventListener('change', function () { TD.sort = sortSel.value; redraw(); });
+      return sortSel;
+    }
     function col(title, rows, side, empty) {
       var shown = arrange(rows, function (x) { return x[0]; }), ul = h('ul', { class: 'list' });
       shown.forEach(function (x) { ul.appendChild(sigRow(x[0], x[1], i, side)); });
@@ -443,15 +551,40 @@
       var all = h('button', { class: 'btn ghost', type: 'button', style: 'margin-top:8px', text: 'See all ' + rows.length + ' in the screener', onclick: function () { F = Object.assign({}, DEF, { hz: String(i), hzside: side > 0 ? 'buy' : 'sell', sort: 'hz', dir: side > 0 ? -1 : 1 }); go('#screener'); } });
       return h('div', null, h('h3', { text: title + ' (' + rows.length + ')' }), ul, rows.length > 8 ? all : null);
     }
-    sig.appendChild(h('h2', { text: 'Buy and sell signals' }));
+    sig.appendChild(h('h3', { text: 'Buy and sell signals by time span' }));
     sig.appendChild(h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'Pick how far ahead you are looking. Each stock gets five chart checks for that time span (+1 good, 0 unclear, -1 bad). Three or more points in one direction makes the list. Liquid stocks only. Showing ' + hzd.label.toLowerCase() + ': ' + hzd.span + '.' + (i >= 2 ? ' Year and 1+ year signals use slow trends and could not be history-checked with 2 years of free data.' : '') }));
     sig.appendChild(chips);
-    sig.appendChild(h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px' }, h('label', { class: 'small muted', text: 'Order ' }, sortSel), sizes));
-    sig.appendChild(h('p', { class: 'small muted', style: 'margin-top:6px', text: 'Order and size apply to the ' + TD_N + ' strongest signals in each list, here and in the breakout lists below. Company size comes from Yahoo and is known for those strongest names, not for every stock.' }));
     sig.appendChild(h('div', { class: 'grid2', style: 'margin-top:10px' }, col('Chart looks ok to buy', buy, 1, 'No liquid stock has 3 or more good checks for this time span.'), col('Chart looks ok to sell', sell, -1, 'No liquid stock has 3 or more bad checks for this time span.')));
-    sig.appendChild(h('p', { style: 'margin-top:8px' }, h('button', { class: 'btn ghost', type: 'button', text: TD_MORE ? 'Show fewer' : 'Show more (up to ' + TD_N + ' each)', onclick: function () { TD_MORE = !TD_MORE; redraw(); } })));
     sig.appendChild(h('p', { class: 'small muted', style: 'margin-top:6px', text: '"Hold" is a chart-based window: the longest time span on which the stock looks ok to buy. It is a guideline for reviewing, not advice. These signals come from price charts only and know nothing about earnings, news or your own situation. The Track record tab shows how week and month signals did in past data.' }));
-    el.appendChild(sig);
+    function setupCol(title, sub, list, side, rowFn, key, empty) {
+      var f = list;
+      if (TD[key]) f = list.filter(function (r) { var p = patOf(r); return p && p.key === TD[key]; });
+      var shown = arrange(f, function (x) { return x; }), ul = h('ul', { class: 'list' });
+      shown.forEach(function (r) { ul.appendChild(rowFn(r)); });
+      if (!shown.length) ul.appendChild(h('li', { class: 'muted', style: 'cursor:default', text: TD.size && f.length ? 'None of the ' + TD_N + ' strongest are ' + TD.size.toLowerCase() + ' companies (or their size is not known).' : empty }));
+      var cnt = {};
+      list.forEach(function (r) { var p = patOf(r); if (p && ((side > 0 && bullPat(r)) || (side < 0 && p.bias === 'd' && ['dtop', 'hns', 'rwedge', 'rtop'].indexOf(p.key) >= 0))) cnt[p.key] = (cnt[p.key] || 0) + 1; });
+      var keys = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }), chips = null;
+      if (keys.length) {
+        chips = h('div', { class: 'chips', style: 'margin:6px 0' });
+        [['', 'Any shape']].concat(keys.map(function (k) { return [k, PAT[k].n + ' (' + cnt[k] + ')']; })).forEach(function (x) { chips.appendChild(h('button', { class: 'chip' + (TD[key] === x[0] ? ' on' : ''), type: 'button', text: x[1], onclick: function () { TD[key] = x[0]; redraw(); } })); });
+      }
+      var all = list.length > 8 ? h('button', { class: 'btn ghost', type: 'button', style: 'margin-top:8px', text: 'See all ' + list.length + ' in the screener', onclick: function () { F = Object.assign({}, DEF, { stg: side > 0 ? 'B' : 'T', sort: side > 0 ? 'bs' : 'ss', dir: -1 }); go('#screener'); } }) : null;
+      return h('div', null, h('h3', { text: title + ' (' + list.length + ')' }), h('p', { class: 'muted small', style: 'margin-top:2px', text: sub }), chips, ul, all);
+    }
+    var bsp = h('div', { class: 'panel' });
+    bsp.appendChild(h('h2', { text: 'Buy low before the breakout. Sell high after it.' }));
+    bsp.appendChild(h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'Left: liquid stocks that sit low and quiet in their recent range, still under the level they need to break, with room to run and a clear place where the idea fails. Right: stocks that already ran up, sit near their highs, and show signs of tiring. Closing prices only. Tap a stock to see its chart and the reasons.' }));
+    bsp.appendChild(h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center' }, h('label', { class: 'small muted', text: 'Order ' }, mkSort()), mkSizes()));
+    bsp.appendChild(h('p', { class: 'small muted', style: 'margin-top:6px', text: 'Order and size apply to the ' + TD_N + ' strongest stocks in each list. Company size comes from Yahoo and is known for the strongest names, not every stock.' }));
+    bsp.appendChild(h('div', { class: 'grid2', style: 'margin-top:10px' },
+      setupCol('Low and quiet: buy zone', 'Score 0 to 100. The pill with a colon is reward vs risk: how far up to the target compared with how far down to where the idea fails.', BUYS, 1, buyRow, 'bp', 'No liquid stock is in the buy-low zone today. That is normal on some days.'),
+      setupCol('High and tired: sell zone', 'Score 0 to 100. If you own one, these are the stocks whose charts say take a closer look.', SELLS, -1, sellRow, 'sp', 'No liquid stock looks tired at the top today.')));
+    bsp.appendChild(h('p', { style: 'margin-top:8px;display:flex;gap:8px;flex-wrap:wrap' }, h('button', { class: 'btn ghost', type: 'button', text: TD_MORE ? 'Show fewer' : 'Show more (up to ' + TD_N + ' each)', onclick: function () { TD_MORE = !TD_MORE; redraw(); } }),
+      h('button', { class: 'btn', type: 'button', text: 'Spread my money across these', onclick: function () { go('#spread'); } })));
+    bsp.appendChild(h('p', { class: 'small muted', style: 'margin-top:8px', text: 'These are chart setups for learning, not advice. A setup can fail: that is why every buy-low row shows where the idea fails. The Track record tab shows how these scores did in past data.' }));
+    el.appendChild(bsp);
+    el.appendChild(h('details', { class: 'panel soft' }, h('summary', { class: 'sym', style: 'cursor:pointer', text: 'Chart signals by time span (this week, month, year, 1+ years)' }), h('div', { style: 'margin-top:10px' }, sig)));
 
     function listPanel(title, sub, rows, fn, empty) {
       var ul = h('ul', { class: 'list' }), shown = arrange(rows, function (x) { return x; });
@@ -471,8 +604,87 @@
     return el;
   }
 
+  // ------------------------------------------------------------ SPREAD (diversification)
+  var SP = { amount: 10000, n: 8, per: 2, src: 'buy', mid: false };
+  var SP_SRC = [['buy', 'Low and quiet (buy zone)'], ['break', 'Just broke out'], ['month', 'Chart looks ok to buy this month']];
+  function spreadCands() {
+    var liquid = R.filter(function (r) { return r.liq; });
+    if (SP.src === 'buy') return liquid.filter(function (r) { return r.stg === 'B' && r.bs != null; }).sort(function (a, b) { return b.bs - a.bs; });
+    if (SP.src === 'break') return liquid.filter(function (r) { return r.stg === 'K'; }).sort(function (a, b) { return (b.vr5 || 0) - (a.vr5 || 0); });
+    return liquid.filter(function (r) { var t = hzTotal(r, 1); return t != null && t >= 3; }).sort(function (a, b) { return hzTotal(b, 1) - hzTotal(a, 1) || b.score - a.score; });
+  }
+  function viewSpread() {
+    var el = h('div', { class: 'stack' });
+    function redraw() { var nv = viewSpread(); if (el.parentNode) el.parentNode.replaceChild(nv, el); }
+    function selBox(label, key, opts, num) {
+      var s1 = h('select', { 'aria-label': label });
+      opts.forEach(function (o) { var op = h('option', { value: o[0], text: o[1] }); if (String(SP[key]) === String(o[0])) op.selected = true; s1.appendChild(op); });
+      s1.addEventListener('change', function () { SP[key] = num ? +s1.value : s1.value; redraw(); });
+      return h('label', null, label, s1);
+    }
+    var amt = h('input', { type: 'number', min: 100, step: 100, value: SP.amount, inputmode: 'decimal', 'aria-label': 'Amount to invest' });
+    amt.addEventListener('change', function () { var v = +amt.value; SP.amount = v >= 100 ? v : SP.amount; redraw(); });
+    var midc = h('input', { type: 'checkbox' }); midc.checked = SP.mid; midc.addEventListener('change', function () { SP.mid = midc.checked; redraw(); });
+    var ns = []; for (var q = 3; q <= 20; q++) ns.push([q, q + ' stocks']);
+    el.appendChild(h('div', { class: 'panel' }, h('h2', { text: 'Spread your money' }),
+      h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'Putting a large amount into one or two stocks means one bad story can hurt a lot. This planner takes the strongest stocks from a list and spreads them across different sectors, so that no sector holds more than your limit. It then splits your amount evenly and counts whole shares.' }),
+      h('div', { class: 'filters' }, h('label', null, 'Amount to invest ($)', amt), selBox('How many stocks', 'n', ns, true), selBox('Most from one sector', 'per', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], true), selBox('Choose from', 'src', SP_SRC)),
+      h('div', { class: 'checks' }, h('label', null, midc, 'Mid and large companies only (size is known for the strongest names only)'))));
+    var cands = spreadCands(), alloc = SP.amount / SP.n, chosen = [], bySec = {}, skip = { price: 0, sector: 0, size: 0 };
+    cands.forEach(function (r) {
+      if (chosen.length >= SP.n) return;
+      if (r.price > alloc) { skip.price++; return; }
+      if (SP.mid) { var z = sizeOf(r.sym); if (z !== 'Large' && z !== 'Mid') { skip.size++; return; } }
+      var sec = r.sec || 'Sector unknown';
+      if ((bySec[sec] || 0) >= SP.per) { skip.sector++; return; }
+      bySec[sec] = (bySec[sec] || 0) + 1; chosen.push(r);
+    });
+    if (!chosen.length) { el.appendChild(h('p', { class: 'notice', text: 'No stock fits these settings today. Try a different list, a higher limit per sector, or fewer stocks.' })); return el; }
+    var per = SP.amount / chosen.length, rows = [], invested = 0, loss = 0, secs = {}, sizes = {}, unk = 0;
+    chosen.forEach(function (r) {
+      var p = patOf(r), fail = (SP.src === 'buy' && p && p.stop != null && bullPat(r)) ? p.stop : r.lo, sh = Math.floor(per / r.price), cost = sh * r.price, lo = sh * Math.max(0, r.price - fail);
+      invested += cost; loss += lo;
+      var sec = r.sec || 'Sector unknown'; secs[sec] = (secs[sec] || 0) + cost; if (!r.sec) unk++;
+      var z = sizeOf(r.sym) || 'Size unknown'; sizes[z] = (sizes[z] || 0) + cost;
+      rows.push({ r: r, sh: sh, cost: cost, fail: fail, loss: lo, sec: sec });
+    });
+    el.appendChild(h('div', { class: 'stats' },
+      h('div', { class: 'stat' }, h('b', { text: String(chosen.length) }), h('span', { text: 'stocks chosen' })),
+      h('div', { class: 'stat' }, h('b', { text: String(Object.keys(secs).length) }), h('span', { text: 'sectors covered' })),
+      h('div', { class: 'stat' }, h('b', { text: money(invested) }), h('span', { text: 'invested (' + money(SP.amount - invested) + ' left as cash)' })),
+      h('div', { class: 'stat' }, h('b', { class: 't-down', text: '-' + money(loss) }), h('span', { text: 'lost if every stock hit its fail level (' + (invested ? (loss / invested * 100).toFixed(1) : '0') + '%)' }))));
+    if (chosen.length < SP.n) el.appendChild(h('p', { class: 'notice', text: 'Only ' + chosen.length + ' of ' + SP.n + ' stocks fit. Skipped: ' + skip.sector + ' because their sector was full, ' + skip.price + ' because one share costs more than the amount per stock' + (SP.mid ? ', ' + skip.size + ' because they are not known to be mid or large' : '') + '.' }));
+    if (unk) el.appendChild(h('p', { class: 'notice', text: unk + ' of these have no sector information yet, so they count as one group ("Sector unknown") and their real mix may be different. Sectors are looked up for the strongest names each update.' }));
+    var tb = h('tbody');
+    rows.forEach(function (x) {
+      var r = x.r;
+      tb.appendChild(h('tr', { class: 'go', tabindex: 0, onclick: function () { goSym(r.sym); }, onkeydown: function (e) { if (e.key === 'Enter') goSym(r.sym); } },
+        h('td', null, h('span', { class: 'sym', text: r.sym }), h('div', { class: 'muted small nm', text: r.name })), h('td', { class: 'small', text: x.sec }), h('td', null, sizeOf(r.sym) ? pillEl(sizeOf(r.sym), 'none') : h('span', { class: 'muted', text: '?' })),
+        h('td', { class: 'n', text: money(r.price) }), h('td', { class: 'n', text: String(x.sh) }), h('td', { class: 'n', text: money(x.cost) }), h('td', { class: 'n hide-s', text: (x.cost / invested * 100).toFixed(0) + '%' }),
+        h('td', { class: 'n hide-s', text: money(x.fail) }), h('td', { class: 'n t-down hide-s', text: '-' + money(x.loss) })));
+    });
+    el.appendChild(h('div', { class: 'panel' }, h('h3', { text: 'Your spread' }), h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, [['Stock'], ['Sector'], ['Size'], ['Price', 1], ['Shares', 1], ['Cost', 1], ['Share', 1, 1], ['Idea fails below', 1, 1], ['Loss if it does', 1, 1]].map(function (t) { return h('th', { class: (t[1] ? 'r' : '') + (t[2] ? ' hide-s' : ''), text: t[0] }); }))), tb)),
+      h('p', { class: 'small muted', style: 'margin-top:8px', text: 'Each stock gets an equal share of your amount, rounded down to whole shares. "Idea fails below" is the bottom of the stock\'s recent range (or the chart pattern\'s own fail level). "Loss if it does" is only the paper loss down to that price. Prices can gap past it, and fees are ignored.' })));
+    function bars(title, map) {
+      var box = h('div', null, h('h3', { text: title }));
+      Object.keys(map).sort(function (a, b) { return map[b] - map[a]; }).forEach(function (k) {
+        var i = h('i'); i.style.width = (map[k] / invested * 100) + '%';
+        box.appendChild(h('div', { class: 'sbar', style: 'margin-top:6px' }, h('span', { class: 'nm2', text: k }), h('span', { class: 'bar' }, i), h('b', { class: 'n', text: (map[k] / invested * 100).toFixed(0) + '%' })));
+      });
+      return box;
+    }
+    el.appendChild(h('div', { class: 'panel grid2' }, bars('Where the money sits, by sector', secs), bars('By company size', sizes)));
+    el.appendChild(h('div', { class: 'panel' }, h('h3', { text: 'What this does and does not do' }),
+      h('ul', { class: 'ck' },
+        h('li', null, h('b', { text: '•' }), h('span', { text: 'It limits how much any one sector can hold. It does not measure how closely stocks move together. Two stocks in different sectors can still fall on the same day, and a theme such as artificial intelligence cuts across sectors.' })),
+        h('li', null, h('b', { text: '•' }), h('span', { text: 'It looks only at these stocks. It does not know what else you own, your goals, taxes or how long you can wait. A fund that holds many stocks is another way people spread out.' })),
+        h('li', null, h('b', { text: '•' }), h('span', { text: 'Spreading out lowers the damage from one bad stock. It does not remove the chance of losing money, and it does not make a weak setup stronger.' })),
+        h('li', null, h('b', { text: '•' }), h('span', { text: 'This is a learning tool, not advice. Never invest money you cannot afford to lose.' })))));
+    return el;
+  }
+
   // ------------------------------------------------------------ SCREENER
-  var DEF = { q: '', liquid: true, ex: '', sp: false, scoreMin: 0, state: '', up: false, rsi: '', tpctMin: '', vr: '', rec: false, outlook: '', pmin: '', pmax: '', hz: '', hzside: '', preset: '', sort: 'score', dir: -1, page: 0 };
+  var DEF = { stg: '', pat: '', sec: '', q: '', liquid: true, ex: '', sp: false, scoreMin: 0, state: '', up: false, rsi: '', tpctMin: '', vr: '', rec: false, outlook: '', pmin: '', pmax: '', hz: '', hzside: '', preset: '', sort: 'score', dir: -1, page: 0 };
   var F = Object.assign({}, DEF);
   var PRESETS = [
     ['near', 'Near a breakout', { state: 'i', scoreMin: 55 }, function (r) { return r.gap <= 0.03; }, 'Not broken out yet, within 3% of the 20-day high, readiness 55+.'],
@@ -480,9 +692,13 @@
     ['coil', 'Coiling (squeeze)', { state: 'i' }, function (r) { return r.rank <= 0.2 && r.gap <= 0.06; }, 'Unusually quiet price, within 6% of the 20-day high.'],
     ['trend', 'Strong uptrend', { up: true, outlook: 'up' }, null, '20-day average above 50-day average, price above both, and the six-indicator outlook is leaning up.'],
     ['dip', 'Beaten down (RSI under 30)', { rsi: 'low' }, null, 'Sold hard recently. A bounce is possible but so is more falling. Higher risk.'],
-    ['rec', 'Named by the sites', { rec: true }, null, 'Mentioned in the headlines on the Picks tab.']
+    ['rec', 'Named by the sites', { rec: true }, null, 'Mentioned in the headlines on the Picks tab.'],
+    ['buylow', 'Buy low (before breakout)', { stg: 'B', sort: 'bs' }, null, 'Quiet, low in its recent range, under its breakout level, with room to the target.'],
+    ['sellhigh', 'Sell high (tired)', { stg: 'T', sort: 'ss' }, null, 'Ran up, near its highs, with signs of tiring.'],
+    ['shape', 'Bullish shape forming', { sort: 'bs' }, function (r) { return !!bullPat(r); }, 'A bullish chart pattern from the guide is forming and has not confirmed yet.']
   ];
   var SORTS = {
+    bs: function (r) { return r.bs == null ? -1 : r.bs; }, ss: function (r) { return r.ss == null ? -1 : r.ss; }, stg: function (r) { return r.stg; }, pat: function (r) { var p = patOf(r); return p ? p.name : ''; },
     hz: function (r) { var t = hzTotal(r, +F.hz); return t == null ? -9 : t; }, sym: function (r) { return r.sym; }, price: function (r) { return r.price; }, d1: function (r) { return r.d1; }, d20: function (r) { return r.d20; },
     score: function (r) { return r.score; }, sig: function (r) { return r.st === 'a' ? 100 : 100 - r.gap * 100; }, vs: function (r) { return r.price / r.hi - 1; },
     sq: function (r) { return 1 - r.rank; }, vr: function (r) { return r.vr5 == null ? -1 : r.vr5; }, rsi: function (r) { return r.rsi; },
@@ -495,6 +711,9 @@
       if (q && r.sym.indexOf(q) !== 0 && r.name.toUpperCase().indexOf(q) < 0) return false;
       if (F.ex && r.ex !== F.ex) return false;
       if (F.sp && !r.sp) return false;
+      if (F.stg && r.stg !== F.stg) return false;
+      if (F.sec && r.sec !== F.sec) return false;
+      if (F.pat) { var pp = patOf(r); if (!pp || pp.key !== F.pat) return false; }
       if (r.score < F.scoreMin) return false;
       if (F.state && r.st !== F.state) return false;
       if (F.up && r.trend !== 20) return false;
@@ -551,11 +770,14 @@
     }
     var q = h('input', { type: 'search', value: F.q, placeholder: 'Ticker or company', 'aria-label': 'Search' });
     q.addEventListener('input', function () { F.q = q.value; F.page = 0; paintResults(); });
-    var exs = {}; R.forEach(function (r) { exs[r.ex] = 1; });
+    var exs = {}, secs = {}; R.forEach(function (r) { exs[r.ex] = 1; if (r.sec) secs[r.sec] = 1; });
     var exOpts = [['', 'All exchanges']].concat(Object.keys(exs).sort().map(function (x) { return [x, x]; }));
     var panel = h('details', { class: 'panel', open: window.innerWidth > 700 ? 'open' : null }, h('summary', { class: 'sym', style: 'cursor:pointer', text: 'Filters and presets' }), presetBox, presetNote,
       h('div', { class: 'filters' },
         ctl('Search', q), ctl('Exchange', sel('ex', exOpts)),
+        ctl('Setup', sel('stg', [['', 'Any']].concat(Object.keys(STG).map(function (k) { return [k, STG[k][0]]; })))),
+        ctl('Chart pattern', sel('pat', [['', 'Any']].concat(PAT_ORDER.map(function (k) { return [k, PAT[k].n]; })))),
+        ctl('Sector', sel('sec', [['', 'Any']].concat(Object.keys(secs).sort().map(function (k) { return [k, k]; })))),
         ctl('Min readiness score', sel('scoreMin', [[0, 'Any'], [40, '40+'], [55, '55+'], [65, '65+'], [75, '75+']])),
         ctl('Breakout status', sel('state', [['', 'Any'], ['i', 'Not broken out yet'], ['a', 'Above 20-day high']])),
         ctl('Six-indicator outlook', sel('outlook', [['', 'Any'], ['up', 'Leaning up'], ['down', 'Leaning down']])),
@@ -570,7 +792,7 @@
       var rows = applyFilter(), per = 25, pages = Math.max(1, Math.ceil(rows.length / per));
       F.page = Math.min(F.page, pages - 1);
       results.textContent = '';
-      var heads = [['sym', 'Stock'], ['price', 'Price', 1], ['d1', '1 day', 1, 1], ['d20', '20 days', 1, 1], ['score', 'Readiness'], ['sig', 'Signal'], ['vs', 'vs 20d high', 1], ['sq', 'Squeeze', 1, 1], ['vr', 'Volume', 1, 1], ['rsi', 'RSI', 1, 1], ['tpct', 'Chart target', 1], ['swing', '2wk swing', 1, 1], ['rec', 'Sites', 1, 1]];
+      var heads = [['sym', 'Stock'], ['price', 'Price', 1], ['d1', '1 day', 1, 1], ['d20', '20 days', 1, 1], ['score', 'Readiness'], ['sig', 'Signal'], ['stg', 'Setup'], ['pat', 'Pattern', 0, 1], ['vs', 'vs 20d high', 1], ['sq', 'Squeeze', 1, 1], ['vr', 'Volume', 1, 1], ['rsi', 'RSI', 1, 1], ['tpct', 'Chart target', 1], ['swing', '2wk swing', 1, 1], ['rec', 'Sites', 1, 1]];
       var tr = h('tr');
       heads.forEach(function (x) {
         var th = h('th', { class: 's' + (x[2] ? ' r' : '') + (x[3] ? ' hide-s' : '') + (F.sort === x[0] ? ' on' : ''), tabindex: 0, role: 'button', title: 'Sort by ' + x[1], text: x[1] + (F.sort === x[0] ? (F.dir < 0 ? ' ▼' : ' ▲') : '') });
@@ -587,6 +809,8 @@
           h('td', { class: 'n hide-s ' + tone(r.d1), text: pct(r.d1) }), h('td', { class: 'n hide-s ' + tone(r.d20), text: pct(r.d20) }),
           h('td', null, scoreCell(r.score)),
           h('td', null, f ? pillEl(f.t, f.c, f.tip) : h('span', { class: 'muted', text: '-' })),
+          h('td', null, r.stg && r.stg !== '-' ? pillEl(STG[r.stg][0], STG[r.stg][1], STG[r.stg][2]) : h('span', { class: 'muted', text: '-' })),
+          h('td', { class: 'small hide-s nm', text: (function () { var p = patOf(r); return p ? p.name + (p.state === 'c' ? ' ✓' : '') : '-'; })() }),
           h('td', { class: 'n ' + tone(vs), text: pct(vs) }),
           h('td', { class: 'n hide-s', text: pc0(1 - r.rank) }),
           h('td', { class: 'n hide-s', text: r.vr5 != null ? r.vr5.toFixed(1) + 'x' : '-' }),
@@ -629,6 +853,48 @@
     if (k === 4) return 'RSI ' + Math.round(r.rsi);
     return 'Histogram ' + (r.hist >= 0 ? '+' : '') + r.hist.toFixed(2);
   }
+  function ckItem(ok, text, unknown) { return h('li', null, h('b', { class: unknown ? 'muted' : ok ? 't-up' : 't-down', text: unknown ? '?' : ok ? '✓' : '✗' }), h('span', { text: text })); }
+  function setupPanel(r) {
+    var st = STG[r.stg] || STG['-'];
+    var pn = h('div', { class: 'panel' }, h('div', { class: 'head' }, h('h3', { text: 'Today\'s setup' }), pillEl(st[0], st[1], st[2])), h('p', { class: 'small muted', style: 'margin-top:4px', text: st[2] }));
+    var yr = (r.hz && r.hz[2]) ? r.hz[2][0] : null, bul = bullPat(r);
+    var b = h('ul', { class: 'ck' });
+    b.appendChild(ckItem(r.st === 'i', 'Has not closed above its 20-day high yet'));
+    b.appendChild(ckItem(r.gap >= 0 && r.gap <= 0.15, 'Within 15% below that high (' + pct(-r.gap, 1) + ' from it)'));
+    b.appendChild(ckItem(r.pos != null && r.pos > 0 && r.pos <= 0.65, 'Lower part of its recent range' + (r.pos != null ? ' (' + Math.round(r.pos * 100) + '% of the way up)' : '')));
+    b.appendChild(ckItem(r.rank <= 0.6, 'Price has been quiet (tighter than ' + Math.round((1 - r.rank) * 100) + '% of recent days)'));
+    b.appendChild(ckItem((r.hi - r.lo) / r.lo <= 0.25, 'Recent range is 25% tall or less (' + Math.round((r.hi - r.lo) / r.lo * 100) + '%)'));
+    b.appendChild(ckItem(yr == null || yr >= 0 || !!bul, 'Not far below its 200-day average', yr == null));
+    b.appendChild(ckItem(r.rsi >= 35 && r.rsi <= 65, 'RSI between 35 and 65 (now ' + Math.round(r.rsi) + ')'));
+    b.appendChild(ckItem(r.d20 <= 0.15, 'Has not already risen more than 15% in 20 days (' + pct(r.d20, 0) + ')'));
+    var sl = h('ul', { class: 'ck' }), why = sellReasons(r);
+    sl.appendChild(ckItem(r.r60 != null && r.r60 >= 0.15, 'Ran up 15% or more in 3 months' + (r.r60 != null ? ' (' + pct(r.r60, 0) + ')' : ''), r.r60 == null));
+    sl.appendChild(ckItem(r.h52 >= -0.15, 'Within 15% of its 52-week high (' + pct(r.h52, 0) + ')'));
+    sl.appendChild(ckItem(r.trend > 0, 'Still in an uptrend against its 50-day average'));
+    sl.appendChild(ckItem(r.e20 >= 0.05 || r.rsi > 65, 'Stretched: ' + Math.round(r.e20 * 100) + '% above its 20-day average, RSI ' + Math.round(r.rsi)));
+    sl.appendChild(ckItem((r.tr || []).length > 0, 'Signs of tiring: ' + ((r.tr || []).length ? (r.tr || []).map(function (k) { return TIRED[k]; }).join(', ') : 'none right now')));
+    pn.appendChild(h('div', { class: 'grid2', style: 'margin-top:8px' },
+      h('div', null, h('b', { text: 'Buy-low checks' }), h('p', { class: 'small', style: 'margin-top:2px', text: r.bs != null ? 'Qualifies. Score ' + Math.round(r.bs) + ' of 100' + (r.rr != null ? ', reward vs risk ' + r.rr.toFixed(1) + ' : 1.' : '.') : 'Does not qualify for the buy-low list today.' }), b),
+      h('div', null, h('b', { text: 'Sell-high checks' }), h('p', { class: 'small', style: 'margin-top:2px', text: r.ss != null ? 'Qualifies. Score ' + Math.round(r.ss) + ' of 100.' : 'Does not qualify for the sell-high list today (it needs the first three to pass).' }), sl)));
+    pn.appendChild(h('p', { class: 'small muted', style: 'margin-top:8px', text: 'A stock is on the buy-low list when all the buy-low checks pass (a bullish chart shape that is still forming can stand in for the range and 200-day checks). It is on the sell-high list when the first three sell-high checks pass and the score reaches 45. The Learn tab explains each check.' }));
+    return pn;
+  }
+  function patPanel(r) {
+    var p = patOf(r);
+    if (!p) return h('p', { class: 'muted small', text: 'No chart pattern from the guide was found in the last 6 months of closing prices.' });
+    var P = PAT[p.key], bias = p.bias === 'u' ? ['Bullish', 'up'] : p.bias === 'd' ? ['Bearish', 'down'] : ['Either way', 'mixed'];
+    var pn = h('div', { class: 'panel' }, h('div', { class: 'head' }, h('h3', { text: 'Chart pattern: ' + p.name }), h('div', { class: 'chips' }, pillEl(bias[0], bias[1]), pillEl(p.state === 'c' ? 'just confirmed' : 'still forming', p.state === 'c' ? 'watch' : 'mixed'), pillEl(P.k, 'none'))));
+    pn.appendChild(h('div', { style: 'display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-top:8px' }, patSvg(p.key, 160, 80),
+      h('div', { style: 'flex:1;min-width:220px' }, h('p', { class: 'small', text: P.what }), h('p', { class: 'small', style: 'margin-top:4px', text: P.read }), h('p', { class: 'small muted', style: 'margin-top:4px', text: 'Trigger: ' + P.trig }))));
+    var lv = h('div', { class: 'levels' });
+    function l(v, t, c) { lv.appendChild(h('div', { class: 'lv' }, h('b', { class: c || '', text: v }), h('span', { text: t }))); }
+    if (p.trig != null) l(money(p.trig) + ' (' + pct(p.trig / r.price - 1, 0) + ')', p.state === 'c' ? 'Level it just crossed' : 'Level that would confirm it');
+    l(money(p.tgt) + ' (' + pct(p.tgt / r.price - 1, 0) + ')', 'Pattern target: its height projected from the trigger', p.bias === 'd' ? 't-down' : 't-up');
+    l(money(p.stop) + ' (' + pct(p.stop / r.price - 1, 0) + ')', 'Where the idea fails');
+    pn.appendChild(lv);
+    pn.appendChild(h('p', { class: 'small muted', style: 'margin-top:8px', text: 'The guide\'s general rules: wait one or two sessions after the break to confirm it, put the stop beyond the pattern\'s last high (bearish shapes) or last low (bullish shapes), and measure the target by projecting the pattern\'s height from the break. The site finds shapes in closing prices only, so lines are approximate. Shapes appear in random price moves too, so check the Track record tab to see how they did.' }));
+    return pn;
+  }
   function viewStock(sym) {
     var el = h('div', { class: 'stack' });
     el.appendChild(h('div', { class: 'panel soft' }, h('label', { class: 'small muted', for: 'symsearch', text: 'Find a stock' }), symSearch(goSym)));
@@ -636,7 +902,7 @@
     if (!sym) { el.appendChild(h('p', { class: 'muted', text: 'Type a ticker above, or pick one from Today or the Screener.' })); return el; }
     if (!r) { el.appendChild(h('p', { class: 'notice', text: sym + ' is not one of the ' + R.length.toLocaleString('en-US') + ' stocks scanned today. The scan covers US exchange-listed common stocks that have enough price history.' })); return el; }
     var f = flagOf(r), o = outlookOf(r), b = bucketFor(r.score), an = (BW.analyst || {})[sym], l = lean(sym);
-    var badges = h('div', { class: 'chips' }, pillEl(o.t, o.c, 'Six-indicator outlook score ' + (r.out > 0 ? '+' : '') + r.out), f && pillEl(f.t, f.c, f.tip), pillEl(r.ex, 'none'), sizeOf(sym) ? pillEl(sizeOf(sym) + ' company', 'none', 'Market value ' + big$(CAPS[sym])) : null, r.sp ? pillEl('S&P 500', 'none') : null, !r.liq && pillEl('thinly traded', 'watch', 'Price under $5 or under $2M traded a day. Signals are less reliable.'));
+    var badges = h('div', { class: 'chips' }, r.stg && r.stg !== '-' ? pillEl(STG[r.stg][0], STG[r.stg][1], STG[r.stg][2]) : null, pillEl(o.t, o.c, 'Six-indicator outlook score ' + (r.out > 0 ? '+' : '') + r.out), f && pillEl(f.t, f.c, f.tip), pillEl(r.ex, 'none'), sizeOf(sym) ? pillEl(sizeOf(sym) + ' company', 'none', 'Market value ' + big$(CAPS[sym])) : null, r.sp ? pillEl('S&P 500', 'none') : null, !r.liq && pillEl('thinly traded', 'watch', 'Price under $5 or under $2M traded a day. Signals are less reliable.'));
     el.appendChild(h('div', { class: 'panel' }, h('div', { class: 'head' },
       h('div', null, h('span', { class: 'hsym', text: r.sym }), h('span', { class: 'muted', text: '  ' + r.name }), h('div', null, h('b', { class: 'n', style: 'font-size:1.3rem', text: money(r.price) }), ' ', h('span', { class: tone(r.d1), text: pct(r.d1) + ' today' }), h('span', { class: 'muted small', text: '  ·  ' + pct(r.d20) + ' over 20 days' + (r.sec ? '  ·  ' + r.sec : '') }))),
       badges)));
@@ -669,7 +935,7 @@
         h('div', { class: 'lv' }, h('b', { class: 't-down', text: String(cn.sell) }), h('span', { text: 'say sell (underweight, underperform)' }))),
       h('p', { class: 'small muted', style: 'margin-top:8px', text: cn.n ? cn.n + ' headline' + (cn.n === 1 ? '' : 's') + ' named it: ' + cn.up + ' upgrade' + (cn.up === 1 ? '' : 's') + ', ' + cn.down + ' downgrade' + (cn.down === 1 ? '' : 's') + (bankN ? ', ' + bankN + ' naming an investment bank' : '') + '. Headlines that give no rating are not counted as buy, hold or sell.' : 'No headline on the Picks tab named this stock.' }),
       h('p', { class: 'small muted', style: 'margin-top:6px', text: 'The hold window is the longest time span on which the chart looks ok to buy. It is a guideline for when to re-check, not advice.' }));
-    el.appendChild(h('div', { class: 'cols' }, h('div', { class: 'panel' }, chartBlock(sym)), h('div', { class: 'stack' }, hh, hp, sc)));
+    el.appendChild(h('div', { class: 'cols' }, h('div', { class: 'stack' }, h('div', { class: 'panel' }, chartBlock(sym)), patPanel(r)), h('div', { class: 'stack' }, setupPanel(r), hh, hp, sc)));
     // time horizons
     var hzc = h('div', { class: 'cards' });
     HZS.forEach(function (hd, i) {
@@ -723,7 +989,7 @@
   function artCard(a) {
     var cls = a.tone === 'up' ? 'up' : a.tone === 'down' ? 'down' : 'mixed';
     return h('div', { class: 'art' },
-      h('div', { class: 'meta' }, h('b', { text: a.source }), h('span', { text: a.date }), pillEl(a.label, cls, 'How this site labeled the headline')),
+      h('div', { class: 'meta' }, h('b', { text: a.source }), h('span', { text: a.date }), a.via ? h('span', { text: 'via ' + a.via }) : null, pillEl(a.label, cls, 'How this site labeled the headline')),
       h('div', null, link(a.url, a.title)),
       a.summary && h('p', { class: 'small muted', text: a.summary }),
       h('div', { class: 'meta' }, a.matched && a.matched.length ? h('span', { text: 'Label based on the words: ' + a.matched.join(', ') }) : h('span', { text: 'No rating words found, so it is only a mention.' }),
@@ -797,9 +1063,16 @@
         mp();
       } else {
         var t2 = h('tbody');
-        (BW.feeds || []).forEach(function (s) { t2.appendChild(h('tr', null, h('td', null, link(s.url, s.name)), h('td', null, pillEl(s.ok ? 'loaded' : 'failed', s.ok ? 'up' : 'down')), h('td', { class: 'n', text: s.ok ? s.read + ' read, ' + s.used + ' named a stock' : '' }), h('td', { class: 'small muted', text: s.error || '' }))); });
+        (BW.feeds || []).forEach(function (s) { t2.appendChild(h('tr', null, h('td', null, s.url ? link(s.url, s.name) : h('span', { text: s.name })), h('td', null, pillEl(s.ok ? 'loaded' : 'failed', s.ok ? 'up' : 'down')), h('td', { class: 'n', text: s.ok ? s.read + ' read, ' + s.used + ' new' : '' }), h('td', { class: 'small muted', text: s.error || (s.kind === 'search' ? 'news search: each story names its own publisher' : '') }))); });
+        var pubs = {};
+        (BW.arts || []).forEach(function (a) { var o = pubs[a.source] = pubs[a.source] || { n: 0, buy: 0, hold: 0, sell: 0 }; o.n++; if (a.stance) o[a.stance]++; });
+        var pk = Object.keys(pubs).sort(function (a, b) { return pubs[b].n - pubs[a].n; }), t3 = h('tbody');
+        pk.slice(0, 60).forEach(function (k) { t3.appendChild(h('tr', null, h('td', { text: k }), h('td', { class: 'n', text: String(pubs[k].n) }), h('td', { class: 'n t-up', text: String(pubs[k].buy) }), h('td', { class: 'n', text: String(pubs[k].hold) }), h('td', { class: 'n t-down', text: String(pubs[k].sell) }))); });
         body.appendChild(h('div', { class: 'panel' }, h('p', { class: 'muted small', text: 'Each site\'s own public headline feed, read at the last update. Only headline, a short summary, a link and the date are used. If a site is marked failed, it was down or blocked the request, and nothing was made up in its place. Paid or members-only picks (such as Motley Fool Stock Advisor) are not in any public feed, so they cannot appear here.' }),
-          h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, ['Site', 'Status', 'Headlines', 'Note'].map(function (t) { return h('th', { text: t }); }))), t2))));
+          h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, ['Where it was read', 'Status', 'Headlines', 'Note'].map(function (t) { return h('th', { text: t }); }))), t2))));
+        body.appendChild(h('div', { class: 'panel', style: 'margin-top:14px' }, h('h3', { text: pk.length + ' publishers appear in today\'s headlines' }),
+          h('p', { class: 'muted small', style: 'margin:4px 0 8px', text: 'The publisher named on each headline, counted across every source above. Headlines that give a rating are counted as buy, hold or sell.' }),
+          h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, [['Publisher'], ['Headlines', 1], ['Buy', 1], ['Hold', 1], ['Sell', 1]].map(function (t) { return h('th', { class: t[1] ? 'r' : '', text: t[0] }); }))), t3))));
       }
     }
     el.appendChild(h('div', { class: 'panel soft' }, h('h3', { text: 'What other sites are saying' }), seg));
@@ -838,7 +1111,7 @@
     var seg = h('div', { class: 'chips' });
     function paint() {
       seg.textContent = ''; body.textContent = '';
-      [['chart', 'Read a chart'], ['key', 'Key indicators'], ['score', 'How the score works'], ['hz', 'Buy and sell signals'], ['words', 'Rating words'], ['high', 'How high?'], ['gloss', 'Glossary']].forEach(function (x) { seg.appendChild(h('button', { class: 'chip' + (LN.sec === x[0] ? ' on' : ''), type: 'button', text: x[1], onclick: function () { LN.sec = x[0]; paint(); } })); });
+      [['chart', 'Read a chart'], ['key', 'Key indicators'], ['score', 'How the score works'], ['bsl', 'Buy low, sell high'], ['pats', 'Chart patterns'], ['spr', 'Spreading money'], ['hz', 'Buy and sell signals'], ['words', 'Rating words'], ['high', 'How high?'], ['gloss', 'Glossary']].forEach(function (x) { seg.appendChild(h('button', { class: 'chip' + (LN.sec === x[0] ? ' on' : ''), type: 'button', text: x[1], onclick: function () { LN.sec = x[0]; paint(); } })); });
       if (LN.sec === 'chart') {
         var ex = R.filter(function (r) { return CH[r.sym] && r.liq && r.st === 'i'; }).sort(function (a, b) { return b.score - a.score; })[0] || R.filter(function (r) { return CH[r.sym]; })[0];
         body.appendChild(h('div', { class: 'panel' }, h('h3', { text: 'A real chart, step by step' }),
@@ -856,6 +1129,35 @@
             h('tbody', null, PART_NAMES.map(function (nm, i) { return h('tr', null, h('td', { text: nm }), h('td', { class: 'n', text: String(PART_MAX[i]) }), h('td', { class: 'small', text: BASE_EXPLAIN[i] })); })))),
           h('p', { class: 'small', style: 'margin-top:10px', text: 'The separate "up or down outlook" adds five checks (trend, RSI, MACD, breakout, volume) worth +1, 0 or -1 each. +3 or more is Leaning up and -3 or less is Leaning down.' }),
           h('p', { class: 'notice', style: 'margin-top:10px', text: 'A high score does not mean a stock will rise. It means the chart looks like the pattern. The Track record tab shows what actually happened after each score in past data, so you can judge how much weight to give it.' })));
+      } else if (LN.sec === 'bsl') {
+        function lst(a) { var u = h('ul', { class: 'plain' }); a.forEach(function (t) { u.appendChild(h('li', { text: t })); }); return u; }
+        body.appendChild(h('div', { class: 'panel stack' }, h('h3', { text: 'Buy low before the breakout, sell high after it' }),
+          h('p', { class: 'small', text: 'The idea: the best time to buy is while a stock is quiet and cheap for its recent range, before it pushes through its high. The best time to sell is after it has run, while it is still near its top but starting to tire. The Today tab lists stocks that look like each moment. The Setup label on every stock shows where it is in that cycle.' }),
+          h('div', { class: 'tw' }, h('table', null, h('tbody', null, Object.keys(STG).map(function (k) { return h('tr', null, h('td', null, pillEl(STG[k][0], STG[k][1])), h('td', { class: 'small', text: STG[k][2] })); })))),
+          h('h3', { text: 'Buy-low list: all of these must be true' }),
+          lst(['Has not closed above its 20-day high', 'No more than 15% below that high', 'Recent range 25% tall or less, and price in the lower 65% of it', 'Quieter than usual (price swings in the calmer 60% of recent days)', 'RSI between 35 and 65, so not already stretched or collapsing', 'Up no more than 15% in 20 days', 'Not more than 3% under its 200-day average (a long-term downtrend is skipped)']),
+          h('p', { class: 'small', text: 'Points (out of 100): tight range 25, reward compared with risk 25 (target distance divided by distance to the bottom of the range), trend 20, quiet volume 10, RSI 10, plus up to 10 when a bullish chart shape is forming. A forming bullish shape can also qualify a stock whose range is looser.' }),
+          h('h3', { text: 'Sell-high list' }),
+          lst(['Rose 15% or more in 3 months (or sits within 8% of its 52-week high after a strong month)', 'Within 15% of its 52-week high', 'Still above its 50-day average']),
+          h('p', { class: 'small', text: 'Points: stretched above its averages 30, size of the run 15, signs of tiring 35 (momentum fading, RSI lower than at the last high, heavy selling, just closed under the 20-day average), distance above the 50-day average 10, plus up to 10 for a bearish top shape such as a double top or head and shoulders. It needs 45 to be listed.' }),
+          h('p', { class: 'notice', text: 'A stock can look low and keep falling, or look high and keep rising. These lists describe chart conditions. The Track record tab replays them on past data so you can see whether they helped. Reward vs risk uses the chart target and the bottom of the range, so it is only as good as those lines.' })));
+      } else if (LN.sec === 'pats') {
+        var gd = h('div', { class: 'patgrid' });
+        PAT_ORDER.forEach(function (k) {
+          var P = PAT[k];
+          gd.appendChild(h('div', { class: 'patcard' }, patSvg(k, 150, 70), h('div', { class: 'head' }, h('b', { text: P.n }), pillEl(P.b === 'u' ? 'Bullish' : P.b === 'd' ? 'Bearish' : 'Either way', P.b === 'u' ? 'up' : P.b === 'd' ? 'down' : 'mixed')),
+            h('p', { class: 'small', text: P.what }), h('p', { class: 'small', text: P.read }), h('p', { class: 'small muted', text: 'Trigger: ' + P.trig })));
+        });
+        body.appendChild(h('div', { class: 'panel stack' }, h('h3', { text: 'Chart patterns this site looks for' }),
+          h('p', { class: 'small', text: 'These follow the guide "11 chart patterns you should know" on forex.com: staircase, ascending, descending and symmetrical triangles, flag, wedge, double top, double bottom, head and shoulders, rounded top and bottom, and cup and handle. The site checks each stock\'s last 6 months of closing prices and shows the best match. Purple dashed line = the trigger level.' }), gd,
+          h('p', { class: 'small', text: 'General rules from the guide: wait one or two sessions after a break to see that it holds; for bullish shapes put the stop under the previous significant low, for bearish ones above the previous high; the usual target is the height of the pattern measured from the break.' }),
+          h('p', { class: 'notice', text: 'Finding patterns by computer is rough. It uses closing prices only, so the shapes are approximate, and similar shapes also appear in random price moves. The Track record tab shows what followed each kind of pattern in past data. Pennants and rectangles are not included.' })));
+      } else if (LN.sec === 'spr') {
+        body.appendChild(h('div', { class: 'panel stack' }, h('h3', { text: 'Why spread your money' }),
+          h('p', { text: 'If all your money sits in one stock or one industry, one bad surprise can hurt a lot. Spreading it over several stocks in different sectors means no single failure sinks you. It does not remove risk, and when the whole market falls most stocks fall together.' }),
+          h('p', { text: 'The Spread tab takes the buy-low list, picks the strongest ones while limiting how many come from one sector, and splits your amount into equal dollars. It rounds to whole shares and shows what you would lose in each position if the idea fails (price falling to the bottom of its range) and in total.' }),
+          h('p', { text: 'Rules of thumb people use: many holders keep no more than 5% to 10% of their money in one stock, and avoid putting more than about a quarter in one sector. Small and micro companies swing more than large ones, so people often hold fewer dollars in them. Funds that hold hundreds of stocks (index funds) are another common way to spread out.' }),
+          h('p', { class: 'notice', text: 'The Spread tab is a teaching tool and a calculator, not a recommendation of how to invest. It does not know your income, goals or taxes. For a large amount, consider talking to a licensed adviser.' })));
       } else if (LN.sec === 'hz') {
         var hb = h('div', { class: 'stack' });
         HZS.forEach(function (hd) {
@@ -901,19 +1203,42 @@
     var el = h('div', { class: 'stack' }), body = h('div'), seg = h('div', { class: 'chips' });
     function paint() {
       seg.textContent = ''; body.textContent = '';
-      [['log', 'Past top picks'], ['hist', 'History check']].forEach(function (x) { seg.appendChild(h('button', { class: 'chip' + (TK.sec === x[0] ? ' on' : ''), type: 'button', text: x[1], onclick: function () { TK.sec = x[0]; paint(); } })); });
+      [['log', 'Past top picks'], ['hist', 'History check'], ['bsh', 'Buy low / sell high check'], ['pth', 'Pattern check']].forEach(function (x) { seg.appendChild(h('button', { class: 'chip' + (TK.sec === x[0] ? ' on' : ''), type: 'button', text: x[1], onclick: function () { TK.sec = x[0]; paint(); } })); });
       if (TK.sec === 'log') {
         var log = (BW.log || []);
         if (!log.length) { body.appendChild(h('p', { class: 'notice', text: 'The log starts today. Each daily update saves that day\'s top picks with their price. Later updates show how each one did, using real prices. Come back in a week or two.' })); return; }
-        var tb = h('tbody'), wins = 0, done = 0;
+        var tb = h('tbody'), wins = 0, done = 0, KL = { ready: ['Breakout-ready', 'watch'], buy: ['Buy-low', 'up'], sell: ['Sell-high', 'down'] };
         log.forEach(function (e) {
-          var ret = e.now != null ? e.now / e.price - 1 : null; if (ret != null && e.days >= 5) { done++; if (ret > 0) wins++; }
-          tb.appendChild(h('tr', { class: 'go', tabindex: 0, onclick: function () { goSym(e.sym); } }, h('td', { text: e.date }), h('td', null, h('span', { class: 'sym', text: e.sym })), h('td', { class: 'n', text: String(Math.round(e.score)) }), h('td', { class: 'n', text: money(e.price) }),
-            h('td', { class: 'n', text: money(e.now) }), h('td', { class: 'n ' + tone(ret), text: pct(ret) }), h('td', { class: 'n', text: e.best != null ? pct(e.best / e.price - 1) : '-' }), h('td', { class: 'n', text: money(e.tgt) }),
-            h('td', null, e.best != null && e.tgt && e.best >= e.tgt ? pillEl('reached', 'up') : pillEl('not yet', 'none'))));
+          var kd = e.kind || 'ready', ret = e.now != null ? e.now / e.price - 1 : null;
+          var good = ret == null ? null : kd === 'sell' ? ret < 0 : ret > 0;
+          if (ret != null && e.days >= 5) { done++; if (good) wins++; }
+          tb.appendChild(h('tr', { class: 'go', tabindex: 0, onclick: function () { goSym(e.sym); } }, h('td', { text: e.date }), h('td', null, pillEl(KL[kd][0], KL[kd][1])), h('td', null, h('span', { class: 'sym', text: e.sym })), h('td', { class: 'n', text: String(Math.round(e.score)) }), h('td', { class: 'n', text: money(e.price) }),
+            h('td', { class: 'n', text: money(e.now) }), h('td', { class: 'n ' + (good == null ? '' : good ? 't-up' : 't-down'), text: pct(ret) }), h('td', { class: 'n', text: kd === 'sell' ? (e.low != null ? pct(e.low / e.price - 1) : '-') : (e.best != null ? pct(e.best / e.price - 1) : '-') }), h('td', { class: 'n', text: e.tgt ? money(e.tgt) : '-' }),
+            h('td', null, kd === 'sell' ? (ret == null ? pillEl('not yet', 'none') : good ? pillEl('fell', 'up') : pillEl('kept rising', 'down')) : (e.best != null && e.tgt && e.best >= e.tgt ? pillEl('reached', 'up') : pillEl('not yet', 'none')))));
         });
-        body.appendChild(h('div', { class: 'panel' }, h('h3', { text: 'How our past top picks did' }), h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'Every day the site saves its highest-scoring liquid stocks and their price that day. This table follows them with real prices afterward. ' + (done ? 'Of ' + done + ' picks older than 5 trading days, ' + wins + ' are up. ' : '') + 'Small numbers here mean little; the History check has far more data.' }),
-          h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, ['Date', 'Stock', 'Score', 'Price then', 'Price now', 'Change', 'Best since', 'Chart target', 'Target'].map(function (t) { return h('th', { text: t }); }))), tb))));
+        body.appendChild(h('div', { class: 'panel' }, h('h3', { text: 'How our past top picks did' }), h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'Every day the site saves its highest-scoring liquid stocks and their price that day. This table follows them with real prices afterward. ' + (done ? 'Of ' + done + ' picks older than 5 trading days, ' + wins + ' went the way the list said (up for breakout-ready and buy-low, down for sell-high). ' : '') + 'Small numbers here mean little; the History check has far more data.' }),
+          h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, ['Date', 'List', 'Stock', 'Score', 'Price then', 'Price now', 'Change', 'Best (sell: lowest) since', 'Target', 'Result'].map(function (t) { return h('th', { text: t }); }))), tb))));
+      } else if (TK.sec === 'bsh' || TK.sec === 'pth') {
+        var C = BW.cal || {}, tbx = h('tbody');
+        function xr(name, b, bold) { tbx.appendChild(h('tr', null, h('td', { style: 'white-space:nowrap' }, bold ? h('b', { text: name }) : h('span', { text: name })), h('td', { class: 'n', text: b && b.n ? b.n.toLocaleString('en-US') : '0' }), h('td', { class: 'n ' + (b && b.n ? tone(b.f10) : ''), text: b && b.n ? pct(b.f10, 2) : '-' }), h('td', { class: 'n', text: b && b.n ? pc0(b.up10) : '-' }), h('td', { class: 'n ' + (b && b.n ? tone(b.f21) : ''), text: b && b.n ? pct(b.f21, 2) : '-' }), h('td', { class: 'n', text: b && b.n ? pc0(b.up21) : '-' }))); }
+        var heads = h('thead', null, h('tr', null, [h('th', { text: 'Group' }), h('th', { class: 'r', text: 'Days' }), h('th', { class: 'r', text: 'Avg move, 10 days' }), h('th', { class: 'r', text: 'Went up, 10 days' }), h('th', { class: 'r', text: 'Avg move, 21 days' }), h('th', { class: 'r', text: 'Went up, 21 days' })]));
+        if (TK.sec === 'bsh') {
+          var S = C.setup;
+          if (!S) { body.appendChild(h('p', { class: 'notice', text: 'There was not enough past data to replay the buy-low and sell-high rules this time.' })); return; }
+          S.buy.forEach(function (b) { xr(b.name, b); }); xr('Every day of every stock scanned', S.all, true); S.sell.forEach(function (b) { xr(b.name, b); });
+          body.appendChild(h('div', { class: 'panel' }, h('h3', { text: 'Did buying low and selling high help?' }),
+            h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'The site replays both rules on past days of the liquid stocks it scanned (about 2 years) and measures the move over the next 10 and 21 trading days. Buy-low groups should beat the "every day" row. Sell-high groups should do worse than it (a lower number is what you want there).' }),
+            h('div', { class: 'tw' }, h('table', null, heads, tbx)),
+            h('p', { class: 'notice', style: 'margin-top:10px', text: 'If a group looks about the same as "every day", the rule is a way to organize a watch list, not an edge. Neighbouring days overlap and two years is one market mood, so small gaps mean little.' })));
+        } else {
+          var PH = C.pat;
+          if (!PH) { body.appendChild(h('p', { class: 'notice', text: 'There was not enough past data to check the patterns this time.' })); return; }
+          [['none', 'No pattern found'], ['stair', 'Staircase only'], ['uf', 'Bullish, still forming'], ['uc', 'Bullish, just confirmed'], ['df', 'Bearish, still forming'], ['dc', 'Bearish, just confirmed'], ['ef', 'Either way, forming']].forEach(function (g) { if (PH[g[0]]) xr(g[1], PH[g[0]], g[0] === 'none'); });
+          body.appendChild(h('div', { class: 'panel' }, h('h3', { text: 'Did the chart patterns work?' }),
+            h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'The site ran its pattern finder on past days of ' + (C.pat_n || 'many') + ' stocks and measured what followed. If bullish groups beat "No pattern found" and bearish groups do worse, the patterns carried some information. If not, they did not, in this sample.' }),
+            h('div', { class: 'tw' }, h('table', null, heads, tbx)),
+            h('p', { class: 'notice', style: 'margin-top:10px', text: 'Pattern finding by computer also fires on random price moves. Judge the patterns by this table, not by how neat they look.' })));
+        }
       } else {
         if (!CAL) { body.appendChild(h('p', { class: 'notice', text: 'There was not enough past data to build the history check this time.' })); return; }
         var tb2 = h('tbody');
@@ -954,7 +1279,7 @@
       (function (j) { var f = h('div', { class: 'fall' }); f.style.left = (Math.random() * 100) + '%'; f.style.background = L[j % 4]; f.style.setProperty('--dx', ((Math.random() - 0.5) * 160) + 'px'); f.style.animationDelay = (Math.random() * 1.2) + 's'; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 6000); })(j);
     }
   }
-  var TABS = [['today', 'Today'], ['screener', 'Screener'], ['stock', 'Stock'], ['picks', 'Picks'], ['learn', 'Learn'], ['track', 'Track record']];
+  var TABS = [['today', 'Today'], ['screener', 'Screener'], ['spread', 'Spread'], ['stock', 'Stock'], ['picks', 'Picks'], ['learn', 'Learn'], ['track', 'Track record']];
   var main = document.getElementById('view'), tabs = document.getElementById('tabs'), cheer = document.getElementById('cheer');
   function route() {
     var hs = (location.hash || '#today').slice(1), tab = hs.split('-')[0], sym = hs.indexOf('-') > 0 ? hs.slice(hs.indexOf('-') + 1).toUpperCase() : '';
@@ -962,7 +1287,7 @@
     tabs.textContent = '';
     TABS.forEach(function (t) { tabs.appendChild(h('a', { href: '#' + t[0] + (t[0] === 'stock' && sym && tab === 'stock' ? '-' + sym : ''), class: t[0] === tab ? 'on' : '', 'aria-current': t[0] === tab ? 'page' : null, text: t[1] })); });
     main.textContent = '';
-    var v = tab === 'today' ? viewToday() : tab === 'screener' ? viewScreener() : tab === 'stock' ? viewStock(sym) : tab === 'picks' ? viewPicks() : tab === 'learn' ? viewLearn() : viewTrack();
+    var v = tab === 'today' ? viewToday() : tab === 'screener' ? viewScreener() : tab === 'spread' ? viewSpread() : tab === 'stock' ? viewStock(sym) : tab === 'picks' ? viewPicks() : tab === 'learn' ? viewLearn() : viewTrack();
     main.appendChild(v);
     window.scrollTo(0, 0);
     document.title = 'Breakout Watch ' + (tab === 'stock' && sym ? sym : TABS.filter(function (t) { return t[0] === tab; })[0][1]);

@@ -250,6 +250,38 @@ def bank_name(text):
     return None
 
 
+SECTOR_NAMES = {"technology": "Information Technology", "healthcare": "Health Care", "financial services": "Financials",
+                "consumer cyclical": "Consumer Discretionary", "consumer defensive": "Consumer Staples", "basic materials": "Materials"}
+
+
+def norm_sector(s):
+    """Yahoo's sector names -> the S&P 500 (GICS) names used on the page, so both lists group together."""
+    s = str(s or "").strip()
+    return SECTOR_NAMES.get(s.lower(), s)
+
+
+def company_facts(tk):
+    """(market value in dollars or None, sector or '') for one stock from Yahoo.
+
+    Tries the quick fast_info first for the market value, then the fuller info page, which also has the sector.
+    """
+    cap, sector = None, ""
+    try:
+        info = tk.info or {}
+    except Exception:
+        info = {}
+    try:
+        v = info.get("marketCap")
+        if v and float(v) > 0:
+            cap = float(v)
+    except Exception:
+        pass
+    sector = norm_sector(info.get("sector"))
+    if cap is None:
+        cap = market_cap(tk)
+    return cap, sector
+
+
 def market_cap(tk):
     """Market value of the company in dollars from Yahoo, or None."""
     try:
@@ -268,6 +300,43 @@ def market_cap(tk):
         return float(v) if v and float(v) > 0 else None
     except Exception:
         return None
+
+
+def stock_news(tk, limit=8):
+    """Recent headlines about one stock from Yahoo Finance, with the publisher named on each.
+
+    Yahoo gathers headlines from many publishers (Reuters, Barron's, Zacks, Benzinga, The Motley Fool, Investor's Business Daily and others).
+    Returns [dict(source, title, url, summary, iso)]. Handles both layouts yfinance has used. Never raises.
+    """
+    try:
+        items = tk.news or []
+    except Exception:
+        return []
+    out = []
+    for it in items[:limit * 2]:
+        try:
+            c = it.get("content") if isinstance(it.get("content"), dict) else it
+            title = str(c.get("title") or "").strip()
+            prov = c.get("provider") if isinstance(c.get("provider"), dict) else {}
+            src = str(prov.get("displayName") or c.get("publisher") or "").strip()
+            url = ""
+            for key in ("canonicalUrl", "clickThroughUrl"):
+                u = c.get(key)
+                if isinstance(u, dict) and u.get("url"):
+                    url = str(u["url"])
+                    break
+            url = url or str(c.get("link") or "")
+            when = c.get("pubDate") or c.get("displayTime") or c.get("providerPublishTime")
+            ts = pd.to_datetime(when, unit="s", utc=True, errors="coerce") if isinstance(when, (int, float)) else pd.to_datetime(when, utc=True, errors="coerce")
+            if not title or not src:
+                continue
+            out.append(dict(source=src, title=title, url=url, summary=str(c.get("summary") or c.get("description") or "").strip(),
+                            iso=ts.strftime("%Y-%m-%d") if ts is not pd.NaT and ts == ts else ""))
+        except Exception:
+            continue
+        if len(out) >= limit:
+            break
+    return out
 
 
 def analyst_rows(tk, days=90, limit=10):

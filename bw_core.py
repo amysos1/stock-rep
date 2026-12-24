@@ -3,20 +3,23 @@
 Everything here works on real price history you hand it (pandas Series, oldest
 first). Nothing in this file downloads data or invents numbers.
 
-Two things are calculated:
+Three things are calculated:
 
 1. analyze():  six common chart indicators -> an up / down outlook with a plain
    English explanation of each one (used for the detail cards).
 2. readiness_frame():  a 0-100 "breakout readiness" score built from visible,
    fixed point rules (used to rank stocks and as the calculator).
 
-history_frame() and calibration() replay both on past days so the page can show
+3. setup_frame():  the "buy low, before the breakout" and "sell high, after the breakout"
+   scores (added in 3.3), plus setup_history() / setup_calibration() to replay them.
+
+history_frame() and calibration() replay the scores on past days so the page can show
 what actually happened after each kind of signal.
 """
 import numpy as np
 import pandas as pd
 
-VERSION = "3.2.0"
+VERSION = "3.3.0"
 LIQ_PRICE = 5.0           # "liquid" = price at least this...
 LIQ_DOLLAR_VOL = 2_000_000  # ...and average daily dollars traded at least this
 TARGET_DAYS = 20          # how long a target is given to be reached
@@ -481,3 +484,161 @@ def bucket_for(score, cal):
         if b["lo"] <= score < b["hi"] and b["n"] >= 50:
             return b
     return None
+
+
+# ------------------------------------------- buy low before a breakout / sell high after one (3.3)
+
+# stage codes shown on the page
+STAGES = {"B": "Building a base (buy-low zone)", "N": "Near a breakout", "K": "Breaking out", "R": "Running up",
+          "T": "Tired at the top (sell-high zone)", "D": "Downtrend", "-": "No clear setup"}
+BULL_FORMING = ("dbot", "ihns", "rbot", "fwedge", "cup", "asc", "bflag", "stairu", "sym")   # shapes that help the buy-low score while forming
+BEAR_TOPS = ("dtop", "hns", "rwedge", "rtop")                                              # shapes that help the sell-high score
+BUY_SHOW, SELL_SHOW = 50, 45                                                             # score needed to appear on Today
+
+
+def _clip(x, lo, hi):
+    return x.clip(lower=lo, upper=hi)
+
+
+def setup_frame(fr):
+    """Per-day buy-low and sell-high scores from real prices (chart shapes are added separately for today).
+
+    Buy low (before the breakout). A day only qualifies when ALL of these hold:
+      price has not closed above its 20-day high, and sits within 15% below it
+      the 20-day range is at most 25% tall and price has been quieter than 60% of the last 100 days
+      price is in the lower 65% of that range but above its bottom
+      price is not far below its 200-day average (within 3%, or above its 50-day average when there is no 200-day)
+      RSI is between 35 and 65, and the stock has not already risen more than 15% in 20 days
+    Points (90 without a chart shape, 10 more with one):
+      25 quiet price squeeze, 25 reward vs risk (target above vs the bottom of the range below),
+      20 trend (10 above 200-day average, 10 rising 50-day average), 10 volume drying up, 10 RSI 35 to 55 (5 for 55 to 65)
+
+    Sell high (after the breakout, before a drop). A day only qualifies when ALL of these hold:
+      the stock rose 15%+ in 60 days (or is within 8% of its 52-week high after a 5%+ month)
+      price is within 15% of its 52-week high and still above its 50-day average (less 3%)
+    Points (90 without a chart shape, 10 more with one):
+      30 stretched (15 for price far above its 20-day average, 15 for RSI above 65)
+      15 size of the 60-day run
+      35 signs of tiring: momentum fading (8), RSI lower than at the last high (9), heavy volume on a down week (9), just lost the 20-day average (9)
+      10 far above its 50-day average
+    """
+    c = fr["close"]
+    s20, s50, hi, lo, gap, rank = fr["s20"], fr["s50"], fr["hi"], fr["lo"], fr["gap"], fr["rank"]
+    r, hist, vr5 = fr["rsi"], fr["hist"], fr["vr5"]
+    s200 = c.rolling(200, min_periods=200).mean()
+    hi252 = c.rolling(252, min_periods=120).max()
+    d20, run60, ret5 = c.pct_change(20), c.pct_change(60), c.pct_change(5)
+    ext20, ext50 = c / s20 - 1, c / s50 - 1
+    width = (hi - lo) / lo
+    span = (hi - lo).where((hi - lo) > 0)
+    pos = (c - lo) / span
+    tgt = hi + (hi - lo)
+    risk = (c - lo).clip(lower=0.02 * c)
+    rr = _clip((tgt - c) / risk, 0, 6)
+
+    trend_ok = ((c > s200 * 0.97) & s200.notna()) | (s200.isna() & (c > s50))
+    valid_buy = ((gap >= 0) & (gap <= 0.15) & (width <= 0.25) & (rank <= 0.6) & (pos > 0) & (pos <= 0.65)
+                 & (r >= 35) & (r <= 65) & (d20 <= 0.15) & trend_ok).fillna(False)
+    p_tight = 25 * (1 - rank.fillna(1))
+    p_rr = 25 * _clip(rr / 4, 0, 1).fillna(0)
+    p_trend = 10 * np.where(s200.notna(), (c > s200).astype(float), 0.5) + 10 * (s50 > s50.shift(10)).astype(float)
+    p_vol = pd.Series(np.where(vr5 <= 0.85, 10.0, np.where(vr5 <= 1.0, 5.0, 0.0)), index=c.index)
+    p_rsi = pd.Series(np.where((r >= 35) & (r <= 55), 10.0, np.where((r > 55) & (r <= 65), 5.0, 0.0)), index=c.index)
+    bs_raw = p_tight + p_rr + p_trend + p_vol + p_rsi
+
+    ran = ((run60 >= 0.15) | ((c >= 0.92 * hi252) & (d20 >= 0.05))).fillna(False)
+    valid_sell = (ran & (c >= 0.85 * hi252) & (c > s50 * 0.97)).fillna(False)
+    hist3 = hist.shift(3)
+    macd_fade = ((hist < hist3) & (hist3 > 0)).fillna(False)
+    rmax = r.rolling(15).max()
+    rsi_div = ((c >= c.rolling(15).max() * 0.99) & (r < rmax - 5) & (rmax >= 65)).fillna(False)
+    heavy_sell = ((vr5 >= 1.3) & (ret5 < -0.02)).fillna(False)
+    lost20 = ((c < s20) & ((c.shift(1) > s20.shift(1)) | (c.shift(2) > s20.shift(2)))).fillna(False)
+    p_str = 15 * _clip((ext20 - 0.05) / 0.10, 0, 1).fillna(0) + 15 * _clip((r - 65) / 15, 0, 1).fillna(0)
+    p_run = 15 * _clip(run60 / 0.5, 0, 1).fillna(0)
+    p_tired = 8 * macd_fade + 9 * rsi_div + 9 * heavy_sell + 9 * lost20
+    p_ext = 10 * _clip((ext50 - 0.10) / 0.20, 0, 1).fillna(0)
+    ss_raw = p_str + p_run + p_tired + p_ext
+
+    return pd.DataFrame(dict(bs=bs_raw.where(valid_buy), ss=ss_raw.where(valid_sell), vbuy=valid_buy, vsell=valid_sell, bs_raw=bs_raw, ss_raw=ss_raw,
+                             pos=pos, rr=rr, ext20=ext20, ext50=ext50, run60=run60, d20=d20, s200=s200, hi252=hi252,
+                             p_tight=p_tight, p_rr=p_rr, p_trend=p_trend, p_vol=p_vol, p_rsi=p_rsi, p_str=p_str, p_run=p_run, p_tired=p_tired, p_ext=p_ext,
+                             t_macd=macd_fade.astype(int), t_div=rsi_div.astype(int), t_heavy=heavy_sell.astype(int), t_lost=lost20.astype(int)))
+
+
+def setup_now(fr, sf, pat=None, rsi_now=None):
+    """Today's setup for one stock. `pat` is the best chart shape from bw_patterns (a dict) or None.
+
+    Returns bs, ss (None when the stock does not qualify), stage code, position in range, reward/risk, and the tiring signs.
+    A bullish shape that is still forming lets a stock qualify for the buy-low list even if the plain range rules do not, as long as
+    it is not overbought, has not already run, and has not broken the shape's own fail level.
+    """
+    x, f = sf.iloc[-1], fr.iloc[-1]
+    c = float(f["close"])
+    r = float(f["rsi"])
+    bull = bool(pat and pat["bias"] == "u" and pat["state"] == "f" and pat["key"] in BULL_FORMING)
+    bear = bool(pat and pat["bias"] == "d" and pat["key"] in BEAR_TOPS)
+    rr = float(x["rr"]) if x["rr"] == x["rr"] else None
+    parts = [float(x["p_tight"]), float(x["p_rr"]), float(x["p_trend"]), float(x["p_vol"]), float(x["p_rsi"])]
+    bs = float(x["bs"]) if x["bs"] == x["bs"] else None
+    if bull:
+        risk = max(c - pat["stop"], 0.02 * c)
+        rr_p = min(6.0, max(0.0, (pat["tgt"] - c) / risk))
+        sane = 35 <= r <= 65 and (x["d20"] != x["d20"] or float(x["d20"]) <= 0.2) and c > pat["stop"] and (pat["trig"] is None or c <= pat["trig"])
+        if sane:
+            parts[1] = 25 * min(rr_p / 4, 1.0)
+            rr = rr_p
+            bs = min(100.0, sum(parts) + 10 * pat["conf"])
+    pat_pts = 10 * pat["conf"] if bull and bs is not None and bs > sum(parts) else 0.0
+    ss = float(x["ss"]) if x["ss"] == x["ss"] else None
+    spat = 0.0
+    if ss is not None and bear:
+        spat = 10 * pat["conf"]
+        ss = min(100.0, ss + spat)
+    tired = [k for k, col in (("m", "t_macd"), ("d", "t_div"), ("h", "t_heavy"), ("l", "t_lost")) if int(x[col])]
+    gap = float(f["gap"])
+    above = gap < 0
+    e20 = float(x["ext20"]) if x["ext20"] == x["ext20"] else 0.0
+    down = bool(f["s20"] < f["s50"] and c < f["s50"])
+    if ss is not None and ss >= SELL_SHOW:
+        stg = "T"
+    elif bs is not None and bs >= BUY_SHOW and not above:
+        stg = "B"
+    elif above:
+        stg = "K" if e20 < 0.10 else "R"
+    elif gap <= 0.03:
+        stg = "N"
+    elif down:
+        stg = "D"
+    else:
+        stg = "-"
+    return dict(bs=bs, ss=ss, stg=stg, pos=None if x["pos"] != x["pos"] else float(x["pos"]), rr=rr, e20=e20,
+                r60=None if x["run60"] != x["run60"] else float(x["run60"]), tired=tired, parts=parts, pat_pts=pat_pts, sell_pat_pts=spat,
+                sell_parts=[float(x["p_str"]), float(x["p_run"]), float(x["p_tired"]), float(x["p_ext"])])
+
+
+def setup_history(fr, sf):
+    """Per past day: buy-low score, sell-high score (without chart shapes) and the move that followed (10 and 21 trading days)."""
+    c = fr["close"]
+    return pd.DataFrame(dict(bs=sf["bs"], ss=sf["ss"], f10=c.shift(-10) / c - 1, f21=c.shift(-21) / c - 1)).astype("float32")
+
+
+def setup_calibration(frames):
+    """What followed each kind of day: buy-low scores, sell-high scores, and every day as the yardstick."""
+    frames = [f for f in frames if f is not None and len(f)]
+    if not frames:
+        return None
+    df = pd.concat(frames, ignore_index=True)
+    df = df.dropna(subset=["f10", "f21"])
+    if len(df) < 1000:
+        return None
+
+    def stats(g):
+        return dict(n=int(len(g)), f10=float(g["f10"].mean()) if len(g) else None, f21=float(g["f21"].mean()) if len(g) else None,
+                    up10=float((g["f10"] > 0).mean()) if len(g) else None, up21=float((g["f21"] > 0).mean()) if len(g) else None)
+    b, s = df[df["bs"].notna()], df[df["ss"].notna()]
+    return dict(all=stats(df),
+                buy=[dict(name="Buy-low score 60 or more", **stats(b[b["bs"] >= 60])), dict(name="Buy-low score 40 to 59", **stats(b[(b["bs"] >= 40) & (b["bs"] < 60)])),
+                     dict(name="Buy-low score under 40", **stats(b[b["bs"] < 40])), dict(name="Any day that qualified", **stats(b))],
+                sell=[dict(name="Sell-high score 50 or more", **stats(s[s["ss"] >= 50])), dict(name="Sell-high score 30 to 49", **stats(s[(s["ss"] >= 30) & (s["ss"] < 50)])),
+                      dict(name="Sell-high score under 30", **stats(s[s["ss"] < 30])), dict(name="Any day that qualified", **stats(s))])
