@@ -1,252 +1,541 @@
 {
-  "version": "3.2.0",
-  "updated": "Dec 23, 2026 at 8:53 PM ET",
+  "version": "3.3.0",
+  "updated": "Dec 24, 2026 at 12:50 PM ET",
   "demo": false,
-  "price_date": "2026-12-22",
-  "scanned": 4816,
-  "skipped": 119,
-  "liquid": 2918,
+  "price_date": "2026-12-24",
+  "scanned": 4819,
+  "skipped": 115,
+  "liquid": 2905,
   "bank_moves_30d": 0,
-  "sizes_known": 203,
+  "sizes_known": 263,
+  "sectors_known": 0,
+  "headlines": 1952,
+  "buy_low": [
+    {
+      "symbol": "EMBC",
+      "score": 96.5,
+      "reward_to_risk": 5.67,
+      "pattern": "bflag"
+    },
+    {
+      "symbol": "RCL",
+      "score": 96.4,
+      "reward_to_risk": 6.0,
+      "pattern": "cup"
+    },
+    {
+      "symbol": "VVV",
+      "score": 96.2,
+      "reward_to_risk": 6.0,
+      "pattern": "cup"
+    },
+    {
+      "symbol": "VIK",
+      "score": 94.5,
+      "reward_to_risk": 6.0,
+      "pattern": "cup"
+    },
+    {
+      "symbol": "COMP",
+      "score": 93.8,
+      "reward_to_risk": 6.0,
+      "pattern": "stairu"
+    },
+    {
+      "symbol": "HDB",
+      "score": 93.5,
+      "reward_to_risk": 6.0,
+      "pattern": "bflag"
+    },
+    {
+      "symbol": "TGLS",
+      "score": 93.5,
+      "reward_to_risk": 6.0,
+      "pattern": "bflag"
+    },
+    {
+      "symbol": "TBBB",
+      "score": 93.0,
+      "reward_to_risk": 6.0,
+      "pattern": "stairu"
+    },
+    {
+      "symbol": "SARO",
+      "score": 92.9,
+      "reward_to_risk": 6.0,
+      "pattern": "cup"
+    },
+    {
+      "symbol": "ASH",
+      "score": 92.4,
+      "reward_to_risk": 3.33,
+      "pattern": "dbot"
+    },
+    {
+      "symbol": "AXTA",
+      "score": 91.5,
+      "reward_to_risk": 4.19,
+      "pattern": "stairu"
+    },
+    {
+      "symbol": "CHYM",
+      "score": 91.2,
+      "reward_to_risk": 6.0,
+      "pattern": "stairu"
+    }
+  ],
+  "sell_high": [
+    {
+      "symbol": "NTSK",
+      "score": 64.2,
+      "signs": [
+        "m",
+        "d"
+      ]
+    },
+    {
+      "symbol": "FENC",
+      "score": 61.2,
+      "signs": [
+        "m"
+      ]
+    },
+    {
+      "symbol": "EDHL",
+      "score": 60.3,
+      "signs": [
+        "m",
+        "d"
+      ]
+    },
+    {
+      "symbol": "ATEN",
+      "score": 59.1,
+      "signs": [
+        "m"
+      ]
+    },
+    {
+      "symbol": "CRTO",
+      "score": 58.9,
+      "signs": [
+        "m",
+        "d"
+      ]
+    },
+    {
+      "symbol": "LFTO",
+      "score": 58.4,
+      "signs": [
+        "m"
+      ]
+    },
+    {
+      "symbol": "S",
+      "score": 58.2,
+      "signs": [
+        "m",
+        "d"
+      ]
+    },
+    {
+      "symbol": "DMRA",
+      "score": 57.8,
+      "signs": [
+        "m"
+      ]
+    },
+    {
+      "symbol": "IMMR",
+      "score": 57.1,
+      "signs": [
+        "m"
+      ]
+    },
+    {
+      "symbol": "LSCC",
+      "score": 56.7,
+      "signs": [
+        "m"
+      ]
+    },
+    {
+      "symbol": "ALKS",
+      "score": 55.9,
+      "signs": [
+        "m"
+      ]
+    },
+    {
+      "symbol": "RBLX",
+      "score": 55.7,
+      "signs": [
+        "m"
+      ]
+    }
+  ],
   "closest_to_breakout": [
     {
-      "symbol": "BNL",
-      "readiness": 98.4,
-      "chart_target": 18.79
-    },
-    {
-      "symbol": "VTR",
-      "readiness": 98.4,
-      "chart_target": 94.47
-    },
-    {
-      "symbol": "PAYO",
-      "readiness": 96.0,
-      "chart_target": 7.29
-    },
-    {
-      "symbol": "HII",
-      "readiness": 95.7,
-      "chart_target": 350.7399
-    },
-    {
-      "symbol": "GMRS",
-      "readiness": 95.6,
-      "chart_target": 13.57
-    },
-    {
-      "symbol": "CURB",
-      "readiness": 94.4,
-      "chart_target": 30.6418
-    },
-    {
-      "symbol": "CTRE",
-      "readiness": 94.3,
-      "chart_target": 41.42
+      "symbol": "PAY",
+      "readiness": 97.0,
+      "chart_target": 38.83
     },
     {
       "symbol": "MOS",
-      "readiness": 94.2,
-      "chart_target": 24.4779
+      "readiness": 96.4,
+      "chart_target": 24.8946
     },
     {
-      "symbol": "BR",
-      "readiness": 93.2,
-      "chart_target": 216.0043
+      "symbol": "WLDN",
+      "readiness": 94.6,
+      "chart_target": 86.03
     },
     {
-      "symbol": "OUT",
+      "symbol": "CHDN",
+      "readiness": 94.5,
+      "chart_target": 103.9243
+    },
+    {
+      "symbol": "DRI",
+      "readiness": 94.0,
+      "chart_target": 263.62
+    },
+    {
+      "symbol": "BYD",
       "readiness": 93.0,
-      "chart_target": 36.2456
+      "chart_target": 84.478
     },
     {
-      "symbol": "DTIL",
-      "readiness": 92.6,
-      "chart_target": 9.98
+      "symbol": "GTX",
+      "readiness": 92.4,
+      "chart_target": 25.0984
     },
     {
-      "symbol": "MDLN",
-      "readiness": 92.6,
-      "chart_target": 45.85
+      "symbol": "FIGR",
+      "readiness": 91.6,
+      "chart_target": 31.51
+    },
+    {
+      "symbol": "WING",
+      "readiness": 90.8,
+      "chart_target": 180.36
+    },
+    {
+      "symbol": "MTCH",
+      "readiness": 90.4,
+      "chart_target": 46.87
+    },
+    {
+      "symbol": "LHX",
+      "readiness": 89.9,
+      "chart_target": 293.18
+    },
+    {
+      "symbol": "AMRZ",
+      "readiness": 89.1,
+      "chart_target": 49.95
     }
   ],
   "broke_out": [
     {
-      "symbol": "SKIL",
-      "volume_vs_normal": 160.78
-    },
-    {
       "symbol": "WYY",
-      "volume_vs_normal": 13.0
+      "volume_vs_normal": 14.53
     },
     {
-      "symbol": "CRTO",
-      "volume_vs_normal": 4.76
+      "symbol": "CARS",
+      "volume_vs_normal": 4.75
     },
     {
-      "symbol": "RFIL",
-      "volume_vs_normal": 4.64
+      "symbol": "MIAX",
+      "volume_vs_normal": 3.67
     },
     {
-      "symbol": "KBR",
-      "volume_vs_normal": 3.86
+      "symbol": "SSNC",
+      "volume_vs_normal": 3.49
     },
     {
-      "symbol": "SIF",
-      "volume_vs_normal": 3.73
+      "symbol": "GM",
+      "volume_vs_normal": 3.35
+    },
+    {
+      "symbol": "AGLT",
+      "volume_vs_normal": 2.92
+    },
+    {
+      "symbol": "UUUU",
+      "volume_vs_normal": 2.67
     },
     {
       "symbol": "SPH",
-      "volume_vs_normal": 2.84
+      "volume_vs_normal": 2.56
     },
     {
-      "symbol": "IA",
-      "volume_vs_normal": 2.64
+      "symbol": "CCAP",
+      "volume_vs_normal": 2.46
     },
     {
       "symbol": "KODK",
-      "volume_vs_normal": 2.54
+      "volume_vs_normal": 2.16
     },
     {
-      "symbol": "SKYD",
-      "volume_vs_normal": 2.38
+      "symbol": "UHT",
+      "volume_vs_normal": 2.12
     },
     {
-      "symbol": "NRP",
-      "volume_vs_normal": 2.3
-    },
-    {
-      "symbol": "TASK",
-      "volume_vs_normal": 2.28
+      "symbol": "RPD",
+      "volume_vs_normal": 2.07
     }
   ],
-  "named_by_sites": [],
+  "named_by_sites": [
+    "NWS",
+    "SYBT",
+    "NDAQ",
+    "HERE",
+    "NVDA",
+    "BLSH",
+    "TEO",
+    "AVGO",
+    "ITIC",
+    "META",
+    "NBIS",
+    "KBH",
+    "GOOG",
+    "AMZN",
+    "MSFT",
+    "SSTK",
+    "COIN",
+    "LULU",
+    "SPCX",
+    "BILL"
+  ],
   "sites": [
     {
       "name": "The Motley Fool",
-      "ok": true
-    },
-    {
-      "name": "Nasdaq.com Stocks",
-      "ok": false
-    },
-    {
-      "name": "Nasdaq.com Earnings",
-      "ok": false
-    },
-    {
-      "name": "MarketWatch",
-      "ok": true
-    },
-    {
-      "name": "CNBC Top News",
-      "ok": true
-    },
-    {
-      "name": "CNBC Finance",
-      "ok": true
+      "ok": true,
+      "read": 50,
+      "used": 35
     },
     {
       "name": "Seeking Alpha",
-      "ok": true
+      "ok": true,
+      "read": 30,
+      "used": 5
     },
     {
-      "name": "Investing.com",
-      "ok": true
+      "name": "Nasdaq.com Stocks",
+      "ok": false,
+      "read": 0,
+      "used": 0
+    },
+    {
+      "name": "Nasdaq.com Earnings",
+      "ok": false,
+      "read": 0,
+      "used": 0
+    },
+    {
+      "name": "MarketWatch",
+      "ok": true,
+      "read": 10,
+      "used": 1
+    },
+    {
+      "name": "CNBC Top News",
+      "ok": true,
+      "read": 30,
+      "used": 9
+    },
+    {
+      "name": "CNBC Finance",
+      "ok": true,
+      "read": 30,
+      "used": 4
+    },
+    {
+      "name": "Yahoo Finance",
+      "ok": false,
+      "read": 0,
+      "used": 0
+    },
+    {
+      "name": "Benzinga",
+      "ok": true,
+      "read": 25,
+      "used": 25
     },
     {
       "name": "Benzinga Upgrades",
-      "ok": false
+      "ok": false,
+      "read": 0,
+      "used": 0
+    },
+    {
+      "name": "InvestorPlace",
+      "ok": true,
+      "read": 50,
+      "used": 50
+    },
+    {
+      "name": "24/7 Wall St.",
+      "ok": true,
+      "read": 20,
+      "used": 10
+    },
+    {
+      "name": "Investopedia",
+      "ok": false,
+      "read": 0,
+      "used": 0
+    },
+    {
+      "name": "Barron's",
+      "ok": false,
+      "read": 0,
+      "used": 0
+    },
+    {
+      "name": "WSJ Markets",
+      "ok": true,
+      "read": 60,
+      "used": 10
+    },
+    {
+      "name": "Investing.com",
+      "ok": true,
+      "read": 10,
+      "used": 4
+    },
+    {
+      "name": "Google News: analyst upgrades and downgrades",
+      "ok": true,
+      "read": 84,
+      "used": 64
+    },
+    {
+      "name": "Google News: price targets",
+      "ok": true,
+      "read": 100,
+      "used": 77
+    },
+    {
+      "name": "Google News: overweight and underweight",
+      "ok": true,
+      "read": 49,
+      "used": 32
+    },
+    {
+      "name": "Google News: stocks to buy",
+      "ok": true,
+      "read": 100,
+      "used": 26
+    },
+    {
+      "name": "Google News: stocks to sell",
+      "ok": true,
+      "read": 19,
+      "used": 13
+    },
+    {
+      "name": "Google News: breakout stocks",
+      "ok": true,
+      "read": 32,
+      "used": 13
+    },
+    {
+      "name": "Yahoo Finance headlines, looked up stock by stock",
+      "ok": true,
+      "read": 1666,
+      "used": 1574
     }
   ],
   "calibration": {
     "base": {
-      "n": 907905,
-      "event": 0.35806830009747714,
-      "thit": 0.12872609051742717,
-      "tpct": 0.18782612364613804,
-      "mean": 0.010169296259871405,
-      "median": 0.0038591743837097514,
-      "up": 0.5236781381311921
+      "n": 909374,
+      "event": 0.35714568483374276,
+      "thit": 0.12831510610151678,
+      "tpct": 0.18805981771226277,
+      "mean": 0.010159860128718978,
+      "median": 0.0038179008649967816,
+      "up": 0.5237141154244568
     },
     "buckets": [
       {
         "name": "0 to 39",
         "lo": 0,
         "hi": 40,
-        "n": 385181,
-        "event": 0.12746994270226206,
-        "mean": 0.012542756417270389,
-        "median": 0.00435645981590338,
-        "up": 0.5228269307156895,
-        "thit": 0.05726143988263468,
-        "tpct": 0.29601986489298016
+        "n": 386565,
+        "event": 0.12708341417355426,
+        "mean": 0.012474117775210276,
+        "median": 0.00433243847955378,
+        "up": 0.5227658996546506,
+        "thit": 0.05686246095385309,
+        "tpct": 0.2961434968053607
       },
       {
         "name": "40 to 59",
         "lo": 40,
         "hi": 60,
-        "n": 227220,
-        "event": 0.3941378399788751,
-        "mean": 0.010043400483536358,
-        "median": 0.004005112475032879,
-        "up": 0.5239239503564828,
-        "thit": 0.14497393625656102,
-        "tpct": 0.1689396043875353
+        "n": 227425,
+        "event": 0.3936726393316478,
+        "mean": 0.010135654019729743,
+        "median": 0.004010713535754995,
+        "up": 0.5241024513575904,
+        "thit": 0.14476230865361625,
+        "tpct": 0.1690028987088943
       },
       {
         "name": "60 to 74",
         "lo": 60,
         "hi": 75,
-        "n": 205744,
-        "event": 0.597708803172875,
-        "mean": 0.006872865057367142,
-        "median": 0.00305242092922009,
-        "up": 0.5213906602379657,
-        "thit": 0.18308058828503077,
-        "tpct": 0.12739680265326636
+        "n": 205759,
+        "event": 0.596664058437298,
+        "mean": 0.006848384642020751,
+        "median": 0.002970981638063419,
+        "up": 0.5211436680777025,
+        "thit": 0.18287534846674633,
+        "tpct": 0.1273174161751942
       },
       {
         "name": "75 to 100",
         "lo": 75,
         "hi": 101,
-        "n": 89760,
-        "event": 0.7070187165775401,
-        "mean": 0.007858859793068707,
-        "median": 0.0038436076175251133,
-        "up": 0.531951871657754,
-        "thit": 0.2648453760676956,
-        "tpct": 0.09675640793432672
+        "n": 89625,
+        "event": 0.7068675034867503,
+        "mean": 0.00784197953612215,
+        "median": 0.0037914375936694,
+        "up": 0.5327196652719666,
+        "thit": 0.2652833327635912,
+        "tpct": 0.09665094267845453
       }
     ],
     "outlooks": [
       {
         "name": "Leaning up (score +3 or more)",
-        "n": 276008,
-        "mean": 0.008858169186118666,
-        "median": 0.003490411012596395,
-        "up": 0.522916002434712
+        "n": 275668,
+        "mean": 0.008985950404471183,
+        "median": 0.003526289012348749,
+        "up": 0.5234811439847933
       },
       {
         "name": "Mixed",
-        "n": 560622,
-        "mean": 0.010259650055063064,
-        "median": 0.0040596781818724725,
-        "up": 0.5251916621181474
+        "n": 561788,
+        "mean": 0.010238651834622754,
+        "median": 0.004012382657111568,
+        "up": 0.5252337180573454
       },
       {
         "name": "Leaning down (score -3 or less)",
-        "n": 213569,
-        "mean": 0.010267701167089163,
-        "median": 0.0031442605944700386,
-        "up": 0.5179122438181571
+        "n": 213965,
+        "mean": 0.010168968186791362,
+        "median": 0.003051127800483,
+        "up": 0.5174397681863856
       }
     ],
     "allbase": {
-      "n": 1050199,
-      "mean": 0.00989295720567804,
-      "median": 0.0037279512799501813,
-      "up": 0.5231132385386008
+      "n": 1051421,
+      "mean": 0.009896030221058573,
+      "median": 0.0036969885218547383,
+      "up": 0.5231881425233089
     },
     "horizon": 10,
     "target_days": 20,
@@ -254,49 +543,178 @@
       "week": {
         "days": 5,
         "buy": {
-          "n": 493317,
-          "mean": 0.003306740429252386,
-          "up": 0.507499234771962
+          "n": 492370,
+          "mean": 0.0033745213877409697,
+          "up": 0.5081991185490586
         },
         "sell": {
-          "n": 342768,
-          "mean": 0.005927566904574633,
-          "up": 0.5212446902861411
+          "n": 343794,
+          "mean": 0.006146928295493126,
+          "up": 0.5236769693479235
         },
         "mid": {
-          "n": 517585,
-          "mean": 0.003701436100527644,
-          "up": 0.5123061912536105
+          "n": 517376,
+          "mean": 0.0037767800968140364,
+          "up": 0.5133056036615536
         },
         "all": {
-          "n": 1353670,
-          "mean": 0.00412128446623683,
-          "up": 0.512817747309167
+          "n": 1353540,
+          "mean": 0.0042324610985815525,
+          "up": 0.5140823322546804
         }
       },
       "month": {
         "days": 21,
         "buy": {
-          "n": 345543,
-          "mean": 0.017217738553881645,
-          "up": 0.5251415887458291
+          "n": 344757,
+          "mean": 0.017508620396256447,
+          "up": 0.5256485002480008
         },
         "sell": {
-          "n": 259053,
-          "mean": 0.030778948217630386,
-          "up": 0.55961135366122
+          "n": 260321,
+          "mean": 0.03098764829337597,
+          "up": 0.559866472547355
         },
         "mid": {
-          "n": 613805,
-          "mean": 0.023314567282795906,
-          "up": 0.545404485137788
+          "n": 613660,
+          "mean": 0.023253602907061577,
+          "up": 0.545008636704364
         },
         "all": {
-          "n": 1218401,
-          "mean": 0.023172538727521896,
-          "up": 0.5426784777753794
+          "n": 1218738,
+          "mean": 0.023280441761016846,
+          "up": 0.5427056512556432
         }
       }
-    }
+    },
+    "setup": {
+      "all": {
+        "n": 1362256,
+        "f10": 0.00910087488591671,
+        "f21": 0.018156975507736206,
+        "up10": 0.5250547621005156,
+        "up21": 0.5286407253849497
+      },
+      "buy": [
+        {
+          "name": "Buy-low score 60 or more",
+          "n": 145351,
+          "f10": 0.009031062945723534,
+          "f21": 0.016572657972574234,
+          "up10": 0.5290503677305282,
+          "up21": 0.5354417926261257
+        },
+        {
+          "name": "Buy-low score 40 to 59",
+          "n": 26307,
+          "f10": 0.009258965030312538,
+          "f21": 0.017622502520680428,
+          "up10": 0.5482191051811305,
+          "up21": 0.5639563614247158
+        },
+        {
+          "name": "Buy-low score under 40",
+          "n": 290,
+          "f10": 0.0073500764556229115,
+          "f21": 0.018384035676717758,
+          "up10": 0.5379310344827586,
+          "up21": 0.5862068965517241
+        },
+        {
+          "name": "Any day that qualified",
+          "n": 171948,
+          "f10": 0.009063094854354858,
+          "f21": 0.016736332327127457,
+          "up10": 0.5319980459208598,
+          "up21": 0.5398899667341289
+        }
+      ],
+      "sell": [
+        {
+          "name": "Sell-high score 50 or more",
+          "n": 14031,
+          "f10": 0.01985970325767994,
+          "f21": 0.04026737064123154,
+          "up10": 0.5181384078112751,
+          "up21": 0.5381654906991661
+        },
+        {
+          "name": "Sell-high score 30 to 49",
+          "n": 42159,
+          "f10": 0.012751049362123013,
+          "f21": 0.025278743356466293,
+          "up10": 0.5112075713370811,
+          "up21": 0.5157380393273086
+        },
+        {
+          "name": "Sell-high score under 30",
+          "n": 224274,
+          "f10": 0.007075390312820673,
+          "f21": 0.013061050325632095,
+          "up10": 0.5208405789346959,
+          "up21": 0.5180225973585881
+        },
+        {
+          "name": "Any day that qualified",
+          "n": 280464,
+          "f10": 0.008568119257688522,
+          "f21": 0.016258670017123222,
+          "up10": 0.5192573734953506,
+          "up21": 0.5186868902960807
+        }
+      ]
+    },
+    "pat": {
+      "dc": {
+        "n": 187,
+        "f10": -0.0006961253947240542,
+        "f21": 0.01017517784928148,
+        "up10": 0.46524064171123,
+        "up21": 0.5668449197860963
+      },
+      "df": {
+        "n": 1109,
+        "f10": 0.008836821462397188,
+        "f21": 0.010252461065135103,
+        "up10": 0.5112714156898106,
+        "up21": 0.5184851217312895
+      },
+      "ef": {
+        "n": 7,
+        "f10": 0.01570868299249809,
+        "f21": 0.04254239192374197,
+        "up10": 0.5714285714285714,
+        "up21": 0.8571428571428571
+      },
+      "none": {
+        "n": 14686,
+        "f10": 0.01040175177507127,
+        "f21": 0.018758815030377206,
+        "up10": 0.5254664306141904,
+        "up21": 0.5343183984747378
+      },
+      "stair": {
+        "n": 1052,
+        "f10": 0.010472298165850415,
+        "f21": 0.022522647972923342,
+        "up10": 0.5342205323193916,
+        "up21": 0.5456273764258555
+      },
+      "uc": {
+        "n": 268,
+        "f10": 0.012099806701022066,
+        "f21": 0.015476561260689988,
+        "up10": 0.5485074626865671,
+        "up21": 0.5597014925373134
+      },
+      "uf": {
+        "n": 1636,
+        "f10": 0.008571428241942187,
+        "f21": 0.017021786814563237,
+        "up10": 0.5244498777506112,
+        "up21": 0.5317848410757946
+      }
+    },
+    "pat_n": 350
   }
 }

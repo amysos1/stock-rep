@@ -89,3 +89,13 @@ footer{max-width:1100px;margin:24px auto 0;padding:0 16px;color:var(--muted);fon
 .nm{max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 th,td{padding:7px 7px}
 .chartbox{max-width:900px;margin:0 auto}
+.plain{display:block}
+.list .grow .muted.small.wrap{white-space:normal}
+.stk{display:flex;gap:6px;align-items:flex-start}
+.ck{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:.9rem}.ck li{display:flex;gap:8px}.ck b{flex:none;width:16px;text-align:center}
+.patgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.patcard{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+.patcard svg{align-self:flex-start;background:var(--mint);border-radius:10px}
+.sbar{display:flex;gap:8px;align-items:center;font-size:.86rem}.sbar .nm2{width:170px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbar .bar{width:auto;flex:1;height:12px;margin:0}
+@media(max-width:560px){.sbar .nm2{width:110px}}
