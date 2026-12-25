@@ -445,9 +445,9 @@ def nasdaq_facts():
     urls = [NASDAQ_SCREENER] + [NASDAQ_SCREENER + "&exchange=" + x for x in ("nasdaq", "nyse", "amex")]
     out, why = {}, []
     for u in urls[:1]:
-        for attempt in range(2):
+        for attempt in range(1):
             try:
-                r = requests.get(u, headers=hdr, timeout=45)
+                r = requests.get(u, headers=hdr, timeout=20)
                 r.raise_for_status()
                 out = parse_nasdaq_facts(r.json())
                 if len(out) > 1000:
@@ -458,7 +458,7 @@ def nasdaq_facts():
             time.sleep(2)
     for u in urls[1:]:
         try:
-            r = requests.get(u, headers=hdr, timeout=45)
+            r = requests.get(u, headers=hdr, timeout=20)
             r.raise_for_status()
             out.update(parse_nasdaq_facts(r.json()))
         except Exception as ex:
@@ -510,15 +510,21 @@ WIKI_DOW = "https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average"
 WIKI_NDX = "https://en.wikipedia.org/wiki/Nasdaq-100"
 
 
-def _wiki_symbols(url, cols=("Symbol", "Ticker")):
+def _wiki_symbols(url, cols=("symbol", "ticker")):
+    """Ticker symbols from the best-matching table on a Wikipedia page. Tolerates footnote marks and 'NYSE: MMM' style cells."""
     import requests
     r = requests.get(url, headers={"User-Agent": UA}, timeout=30)
     r.raise_for_status()
     best = set()
     for t in pd.read_html(io.StringIO(r.text)):
-        for c in cols:
-            if c in t.columns:
-                syms = set(str(x).strip().upper().replace(".", "-") for x in t[c].dropna() if 1 <= len(str(x).strip()) <= 6)
+        names = [" ".join(map(str, c)) if isinstance(c, tuple) else str(c) for c in t.columns]
+        for idx, nm in enumerate(names):
+            if any(k in nm.lower() for k in cols):
+                syms = set()
+                for x in t.iloc[:, idx].dropna():
+                    s = re.sub(r"\[[^\]]*\]", "", str(x)).strip().upper().split(":")[-1].strip().replace(".", "-")
+                    if re.fullmatch(r"[A-Z]{1,5}(-[A-Z])?", s):
+                        syms.add(s)
                 if len(syms) > len(best):
                     best = syms
     return best
