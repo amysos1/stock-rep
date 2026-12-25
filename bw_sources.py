@@ -518,6 +518,7 @@ WIKI_DOW = "https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average"
 WIKI_NDX = "https://en.wikipedia.org/wiki/Nasdaq-100"
 
 
+NDX100 = ("AAPL MSFT NVDA AMZN META GOOGL GOOG AVGO TSLA COST NFLX TMUS ASML CSCO PEP LIN ADBE AMD AZN QCOM TXN ISRG INTU AMGN BKNG HON AMAT PDD CMCSA GILD ADP VRTX PANW ADI SBUX MU MELI LRCX KLAC INTC CRWD SNPS CDNS MDLZ REGN PYPL CEG CTAS ORLY MAR MRVL FTNT ABNB DASH WDAY CSX ADSK ROP NXPI AEP CHTR PCAR MNST FAST PAYX KDP TTD EXC ROST ODFL XEL IDXX CCEP FANG VRSK EA LULU CTSH KHC DDOG BKR TEAM GEHC ON CSGP TTWO DXCM CDW BIIB GFS MDB ZS ARM APP PLTR AXON SHOP MSTR TRI WBD CPRT").split()
 DOW30 = "AAPL AMGN AMZN AXP BA CAT CRM CSCO CVX DIS GS HD HON IBM JNJ JPM KO MCD MMM MRK MSFT NKE NVDA PG SHW TRV UNH V VZ WMT".split()
 
 
@@ -580,7 +581,9 @@ def index_members(sp):
                     members.setdefault(t, []).append(code)
                 notes.append("DJI: Wikipedia unreadable (%s), used the built-in Dow 30 list" % diag)
             else:
-                notes.append("%s list not found on Wikipedia (%s)" % (code, diag))
+                for t in NDX100:
+                    members.setdefault(t, []).append(code)
+                notes.append("NDX: Wikipedia unreadable, used the built-in Nasdaq-100 list (may be off by a few recent changes)")
         except Exception as ex:
             notes.append("%s list unavailable (%s)" % (code, type(ex).__name__))
     return members, notes
