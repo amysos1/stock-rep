@@ -687,13 +687,14 @@
     bsp.appendChild(h('p', { style: 'margin-top:8px;display:flex;gap:8px;flex-wrap:wrap' }, h('button', { class: 'btn ghost', type: 'button', text: TD_MORE ? 'Show fewer' : 'Show more (up to ' + TD_N + ' each)', onclick: function () { TD_MORE = !TD_MORE; redraw(); } }),
       h('button', { class: 'btn', type: 'button', text: 'Spread my money across these', onclick: function () { go('#spread'); } })));
     bsp.appendChild(h('p', { class: 'small muted', style: 'margin-top:8px', text: 'These are chart setups for learning, not advice. A setup can fail: that is why every buy-low row shows where the idea fails. The Track record tab shows how these scores did in past data.' }));
+    if ((BW.ixnotes || []).length) el.appendChild(h('p', { class: 'notice', text: 'Data notes from the last update: ' + BW.ixnotes.join('. ') + '.' }));
     el.appendChild(ixs);
     el.appendChild(bsp);
     el.appendChild(tp);
     var ETFS = R.filter(function (r) { return r.etf === 1 && r.liq; });
     var ELIST = {
       low: ETFS.filter(function (r) { return r.stg === 'B' && r.bs != null; }).sort(function (a, b) { return b.bs - a.bs; }),
-      hold: ETFS.filter(function (r) { var a = hzTotal(r, 2), b = hzTotal(r, 3); return a != null && b != null && a >= 3 && b >= 3; }).sort(function (a, b) { return (b.d252 || 0) - (a.d252 || 0); }),
+      hold: ETFS.filter(function (r) { var a = hzTotal(r, 2), b = hzTotal(r, 3), p = patOf(r); return a != null && b != null && a >= 3 && b >= 3 && r.stg !== 'D' && r.stg !== 'T' && r.d252 != null && r.d252 >= 0.05 && r.d252 <= 1.5 && !(p && p.bias === 'd'); }).sort(function (a, b) { return (hzTotal(b, 2) + hzTotal(b, 3)) - (hzTotal(a, 2) + hzTotal(a, 3)) || b.score - a.score; }),
       sell: ETFS.filter(function (r) { return r.stg === 'T' && r.ss != null; }).sort(function (a, b) { return b.ss - a.ss; })
     };
     function etfRow(r, k) {
@@ -717,7 +718,7 @@
       h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'An ETF holds many stocks or bonds in one purchase, so one bad company hurts less. These lists use the same chart rules as stocks. Leveraged, inverse, volatility, covered-call and similar ETFs are scanned but left out of these lists because they can lose value quickly or erode over time. Order follows the price control above.' }),
       h('div', { class: 'grid3' },
         ecol('Low and quiet', 'Sitting low in a quiet range, under their breakout level.', 'low', 'No liquid ETF is in the buy-low zone today.'),
-        ecol('Steady uptrend, long hold', 'Chart looks ok to buy for a year and for 1+ years. Sorted by 1-year gain.', 'hold', 'No liquid ETF passes both long-term checks today.'),
+        ecol('Steady uptrend, long hold', 'Chart looks ok to buy for a year and for 1+ years, up 5% to 150% over the year, no bearish shape. Strongest checks first. A gain above 150% is left out because it usually means a narrow or volatile fund.', 'hold', 'No liquid ETF passes both long-term checks today.'),
         ecol('High and tired', 'Ran up, near highs, with signs of tiring.', 'sell', 'No liquid ETF looks tired at the top today.')),
       h('p', { class: 'small muted', style: 'margin-top:8px', text: 'Charts do not show an ETF\'s fees, what it holds or how it is built. Check those before buying. Not advice.' }));
     el.appendChild(etp);
