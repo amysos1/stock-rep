@@ -32,13 +32,14 @@ import pandas as pd
 
 import bw_core as bc
 import bw_patterns as bp
+import bw_trade as bt
 import bw_feeds as bf
 import bw_sources as bs
 import bw_site
 
 COLS = ["sym", "name", "ex", "sp", "sec", "price", "d1", "d5", "d20", "score", "out", "st", "gap", "hi", "lo", "tgt", "tpct",
         "swing", "rsi", "vr5", "rank", "trend", "hist", "p", "o", "dv", "h52", "l52", "liq", "hz", "d252", "d480",
-        "bs", "ss", "stg", "pos", "rr", "e20", "r60", "tr", "pat"]
+        "bs", "ss", "stg", "pos", "rr", "e20", "r60", "tr", "pat", "cd", "sw", "dy", "ix", "etf"]
 MAX_CHARTS = 500
 MAX_LOOKUPS = 480
 LOOKUP_MINUTES = 30        # stop the Yahoo lookups after this long so a run never drags on
@@ -119,8 +120,18 @@ def demo_world(n=320):
                     p *= 1 + drift + rng.normal() * v
                     close.append(p)
                     vol.append(base_v * (2.3 if (kind == 1 and d == 3) else 1.0) * (1 + rng.normal() * 0.15))
+        if k % 13 == 0:   # a few jumpy, heavy-volume practice stocks so the day-trade list has something to show
+            for j in range(len(close) - 15, len(close)):
+                shock = 1 + rng.normal(0, 0.032)
+                close[j:] = [x * shock for x in close[j:]]
+            vol[-1] *= 2.6
+            vol[-2] *= 1.8
         m = min(len(close), len(idx))
-        prices[sym] = (pd.Series(np.round(close[-m:], 2), index=idx[-m:]), pd.Series(vol[-m:], index=idx[-m:]))
+        cs = pd.Series(np.round(close[-m:], 2), index=idx[-m:])
+        co = np.asarray(cs.to_numpy(), float)
+        o_ = np.r_[co[0], co[:-1]] * (1 + rng.normal(0, 0.004, len(co)))
+        cs.attrs["ohl"] = dict(o=o_[-12:], h=(np.maximum(o_, co) * (1 + np.abs(rng.normal(0, 0.006, len(co)))))[-12:], l=(np.minimum(o_, co) * (1 - np.abs(rng.normal(0, 0.006, len(co)))))[-12:])
+        prices[sym] = (cs, pd.Series(vol[-m:], index=idx[-m:]))
         stocks[sym] = ("Practice Company %s" % sym[2:], exch[k % 4])
     syms = list(stocks)
     sites = ["Practice Site A", "Practice Site B", "Practice Wire", "Practice Daily", "Practice Journal", "Practice Letters"]
@@ -159,6 +170,15 @@ def build_row(sym, close, vol, stocks, sp):
     pats = bp.find_patterns(c.to_numpy())
     pat = pats[0] if pats else None
     sn = bc.setup_now(fr, sf, pat)
+    cds = []
+    ohl = getattr(close, "attrs", {}).get("ohl")
+    if ohl:
+        try:
+            cds = bt.candles(ohl["o"], ohl["h"], ohl["l"], c.to_numpy()[-len(ohl["o"]):])
+        except Exception:
+            cds = []
+    ti = bt.trade_ideas(c, vol, fr, pat, cds, bc.is_liquid(lv["last"], lv["dv"]), lv["dv"] or 0)
+    sw, dy = ti["swing"], ti["day"]
     row = [sym, name, ex, 1 if sym in sp else 0, sp.get(sym, ""), num(lv["last"]), num(c.iloc[-1] / c.iloc[-2] - 1), num(c.iloc[-1] / c.iloc[-6] - 1),
            num(c.iloc[-1] / c.iloc[-21] - 1), num(rn["score"], 1), rn["outlook_score"], "a" if rn["state"] == "above" else "i", num(rn["gap"]),
            num(lv["hi"]), num(lv["lo"]), num(lv["target"]), num(lv["target_pct"]), num(lv["swing"]), num(rn["rsi"], 1), num(rn["vr5"], 2),
@@ -168,7 +188,9 @@ def build_row(sym, close, vol, stocks, sp):
            num(c.iloc[-1] / c.iloc[-253] - 1) if len(c) > 253 else None,
            num(c.iloc[-1] / c.iloc[-481] - 1) if len(c) > 481 else None,
            num(sn["bs"], 1), num(sn["ss"], 1), sn["stg"], num(sn["pos"], 3), num(sn["rr"], 2), num(sn["e20"], 3), num(sn["r60"], 3), sn["tired"],
-           bp.compact(pat, 2 if float(c.iloc[-1]) >= 10 else 4)]
+           bp.compact(pat, 2 if float(c.iloc[-1]) >= 10 else 4), cds,
+           None if not sw else [num(sw["score"], 1), num(sw["stop"], 2), num(sw["tgt"], 2), num(sw["rr"], 1), sw["why"]],
+           None if not dy else [num(dy["score"], 1), dy["lean"], num(dy["mv"], 4), num(dy["rv"], 2), num(dy["adm"], 4), dy["why"]], [], 0]
     return row, fr, (lv, sig, sf)
 
 
@@ -220,6 +242,11 @@ def run(args):
         stocks, sp, universe_note = bs.get_universe()
         for t in read_extras(args.watchlist):
             stocks.setdefault(t, (t, "Other"))
+        pennies = read_extras(getattr(args, "pennies", "pennies.txt"))
+        for t in pennies:
+            stocks.setdefault(t, (t, "OTC"))
+        if pennies:
+            print("pennies.txt: %d extra tickers added to the scan" % len(pennies))
         arts, feeds_status = bf.collect(bf.read_feed_list(args.feeds), stocks)
         print("Stocks to scan: %d (%s)" % (len(stocks), universe_note))
         print("Headlines naming a listed stock: %d from %d of %d sources loaded" % (len(arts), sum(1 for x in feeds_status if x["ok"]), len(feeds_status)))
@@ -250,6 +277,55 @@ def run(args):
             shist.append(bc.setup_history(fr, extra[2]))
     if not rows:
         sys.exit("No stock had enough real history to calculate, so the site was not changed.")
+    # index lists, index levels and Nasdaq-wide sizes/sectors
+    nfacts, ix_mem, ixrows, ixnotes = {}, {}, [], []
+    if args.demo:
+        for k, sy in enumerate(list(prices)[:150]):
+            ix_mem[sy] = (["SPX"] if k % 3 == 0 else []) + (["DJI"] if k % 25 == 0 else []) + (["NDX"] if k % 7 == 0 else [])
+        rng_i = np.random.default_rng(11)
+        ixp = {}
+        for i, (iid, _, nm) in enumerate(bs.INDEXES[:4]):
+            idx_i = list(prices.values())[0][0].index
+            lvl = 4000.0 * (i + 1) * np.exp(np.cumsum(rng_i.normal(0.0004, 0.009, len(idx_i))))
+            ixp[iid] = (pd.Series(lvl, index=idx_i), pd.Series(np.ones(len(idx_i)), index=idx_i))
+    else:
+        try:
+            nfacts = bs.nasdaq_facts()
+            print("Nasdaq screener download: %d stocks with size or sector" % len(nfacts))
+        except Exception as ex:
+            ixnotes.append("Nasdaq size list unavailable (%s)" % type(ex).__name__)
+        try:
+            ix_mem, n2 = bs.index_members(sp)
+            ixnotes += n2
+        except Exception as ex:
+            ixnotes.append("Index lists unavailable (%s)" % type(ex).__name__)
+        try:
+            ixp = bs.index_prices()
+        except Exception as ex:
+            ixp = {}
+            ixnotes.append("Index levels unavailable (%s)" % type(ex).__name__)
+    etf_set = set(bs.ETF_SET)
+    if args.demo:
+        etf_set = set(r[0] for k, r in enumerate(rows) if k % 11 == 0)
+    for r in rows:
+        r[ci["ix"]] = ix_mem.get(r[0], [])
+        if r[0] in etf_set:
+            r[ci["etf"]] = 2 if (args.demo and r[0].endswith("A")) or bs.LEVERAGED_RE.search(r[1] or "") else 1
+            if args.demo:
+                r[ci["name"]] = ("Practice Leveraged ETF " if r[ci["etf"]] == 2 else "Practice Index ETF ") + r[0][2:]
+    inames = dict((i, n) for i, _, n in bs.INDEXES)
+    for iid, (icl, ivol) in ixp.items():
+        try:
+            if float(ivol.sum()) <= 0:
+                ivol = pd.Series(np.ones(len(icl)), index=icl.index)
+            irow, _, _ = build_row(iid, icl, ivol, {iid: (inames[iid], "Index")}, {})
+            if irow:
+                irow[ci["liq"]] = 0
+                ixrows.append(irow)
+        except Exception as ex:
+            if args.demo:
+                raise
+            ixnotes.append("%s could not be analysed (%s)" % (inames[iid], type(ex).__name__))
     cal = bc.calibration(hist) if hist else None
     if hzhist:
         cal = dict(cal or {}, hz=bc.horizon_calibration(hzhist))
@@ -270,6 +346,8 @@ def run(args):
     broke = sorted([r for r in live if r[ci["st"]] == "a"], key=lambda r: -(r[ci["vr5"]] or 0))
     early = sorted([r for r in live if r[ci["stg"]] == "B"], key=lambda r: -r[ci["bs"]])
     tired = sorted([r for r in live if r[ci["stg"]] == "T"], key=lambda r: -r[ci["ss"]])
+    swing_l = sorted([r for r in live if r[ci["sw"]]], key=lambda r: -r[ci["sw"]][0])
+    day_l = sorted([r for r in live if r[ci["dy"]]], key=lambda r: -r[ci["dy"]][0])
     scanned = set(r[0] for r in rows)
     mentioned = [x for x, a in sorted(bf.by_stock(arts).items(), key=lambda kv: -len(kv[1])) if x in scanned]
 
@@ -285,6 +363,8 @@ def run(args):
             if x in scanned and x not in chart_syms:
                 chart_syms.append(x)
     chart_syms = chart_syms[:MAX_CHARTS]
+    chart_syms = [r[0] for r in ixrows] + chart_syms
+    prices.update(ixp)
     charts = {}
     for x in chart_syms:
         close, vol = prices[x]
@@ -317,7 +397,9 @@ def run(args):
                 cand.append(x)
     cand = cand[:MAX_LOOKUPS]
 
-    analyst, caps, secs, moves, news_n = {}, {}, {}, [], 0
+    analyst, moves, news_n = {}, [], 0
+    caps = dict((k, v[0]) for k, v in nfacts.items() if v[0] and k in scanned)
+    secs = dict((k, v[1]) for k, v in nfacts.items() if v[1] and k in scanned)
     seen = dict((re.sub(r"\W+", "", a["title"].lower())[:80], a) for a in arts)
     news_status = dict(name="Yahoo Finance headlines, looked up stock by stock", url="", ok=True, read=0, used=0, error="", kind="stock")
     if args.demo:
@@ -329,6 +411,8 @@ def run(args):
             rws = [dict(date="Dec 15", iso="2026-12-15", firm="Practice Bank Securities", bank="Practice Bank", action="Upgrade", to="Overweight", frm="Equal-Weight", bucket="Buy"),
                    dict(date="Dec 10", iso="2026-12-10", firm="Practice Research Co", bank=None, action="Downgrade", to="Hold", frm="Buy", bucket="Hold")][: 1 + int(rng0.integers(2))]
             analyst[sym] = dict(rows=rws, note="", target=dict(mean=px * 1.12, low=px * 0.9, high=px * 1.4) if sym in featured[:30] else None)
+        for r0 in rows:
+            caps.setdefault(r0[0], float(r0[ci["price"]] * rng0.uniform(5e6, 4e9)))
     else:
         import threading
         from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -386,16 +470,19 @@ def run(args):
     log_path = os.path.join(args.site, "signals.json")
     log = [] if args.demo else load_log(log_path)
     day = str(pd.Timestamp(asof).date())
-    today_picks = [("ready", r) for r in inside[:10]] + [("buy", r) for r in early[:10]] + [("sell", r) for r in tired[:10]]
+    today_picks = [("ready", r) for r in inside[:10]] + [("buy", r) for r in early[:10]] + [("sell", r) for r in tired[:10]] + [("swing", r) for r in swing_l[:8]] + [("day", r) for r in day_l[:8]]
     if not args.demo:
         for kind, r in today_picks:
             if any(e.get("date") == day and e.get("kind", "ready") == kind and e["sym"] == r[0] for e in log):
                 continue
-            sc_i = ci["score"] if kind == "ready" else ci["bs"] if kind == "buy" else ci["ss"]
+            sc_i = ci["score"] if kind == "ready" else ci["bs"] if kind == "buy" else ci["ss"] if kind == "sell" else None
             tg = r[ci["tgt"]]
+            if kind == "swing":
+                tg = r[ci["sw"]][2]
+            sc_val = r[sc_i] if sc_i is not None else r[ci["sw"]][0] if kind == "swing" else r[ci["dy"]][0]
             if kind == "buy" and r[ci["pat"]]:
                 tg = r[ci["pat"]][4]
-            log.append(dict(date=day, kind=kind, sym=r[0], score=r[sc_i], price=r[ci["price"]], tgt=None if kind == "sell" else tg))
+            log.append(dict(date=day, kind=kind, sym=r[0], score=sc_val, price=r[ci["price"]], tgt=None if kind in ("sell", "day") else tg))
     cutoff = str((pd.Timestamp(asof) - pd.Timedelta(days=90)).date())
     log = [e for e in log if e.get("date", "") >= cutoff][-1200:]
     shown = []
@@ -415,13 +502,13 @@ def run(args):
     meta = dict(version=bc.VERSION, updated=updated, demo=bool(args.demo), universe_note=universe_note, scanned=len(rows), universe_n=len(stocks),
                 skipped=len(set(failed)), messages=bw_site.MESSAGES, asof=day, patterns_found=pat_n)
     rows.sort(key=lambda r: -r[ci["score"]])
-    bw_site.write_assets(args.site, meta, COLS, rows, arts, feeds_status, cal, analyst, shown, charts, caps, moves)
+    bw_site.write_assets(args.site, meta, COLS, rows, arts, feeds_status, cal, analyst, shown, charts, caps, moves, extra=dict(ix=ixrows, ixnotes=ixnotes, cdl=bt.CANDLES))
     if not args.demo:
         with open(log_path, "w", encoding="utf-8") as f:
             json.dump(log, f, separators=(",", ":"), default=float)
     summary = dict(version=bc.VERSION, updated=updated, demo=bool(args.demo), price_date=day, scanned=len(rows), skipped=len(set(failed)),
                    liquid=len(live), bank_moves_30d=len(moves), sizes_known=len(caps), sectors_known=len(secs), headlines=len(arts),
-                   buy_low=[dict(symbol=r[0], score=r[ci["bs"]], reward_to_risk=r[ci["rr"]], pattern=(r[ci["pat"]] or [None])[0]) for r in early[:12]],
+                   swing_n=len(swing_l), day_n=len(day_l), buy_low=[dict(symbol=r[0], score=r[ci["bs"]], reward_to_risk=r[ci["rr"]], pattern=(r[ci["pat"]] or [None])[0]) for r in early[:12]],
                    sell_high=[dict(symbol=r[0], score=r[ci["ss"]], signs=r[ci["tr"]]) for r in tired[:12]],
                    closest_to_breakout=[dict(symbol=r[0], readiness=r[ci["score"]], chart_target=r[ci["tgt"]]) for r in inside[:12]],
                    broke_out=[dict(symbol=r[0], volume_vs_normal=r[ci["vr5"]]) for r in broke[:12]],
@@ -438,6 +525,7 @@ def main():
     ap = argparse.ArgumentParser(description="Free stock study site with real data, found automatically.")
     ap.add_argument("--site", default="docs", help="folder to write the website into")
     ap.add_argument("--watchlist", default="watchlist.txt", help="optional extra tickers to always include")
+    ap.add_argument("--pennies", default="pennies.txt", help="optional list of penny-stock / OTC tickers to scan")
     ap.add_argument("--feeds", default="feeds.txt", help="websites to read recommendations from")
     ap.add_argument("--demo", action="store_true", help="practice data for previewing the design only")
     ap.add_argument("--no-backtest", action="store_true")

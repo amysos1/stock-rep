@@ -57,8 +57,10 @@
   // ------------------------------------------------------------ data
   var C = BW.cols || [];
   var R = (BW.rows || []).map(function (a) { var o = {}; C.forEach(function (k, i) { o[k] = a[i]; }); return o; });
+  var IXR = (BW.ix || []).map(function (a) { var o = {}; C.forEach(function (k, i) { o[k] = a[i]; }); return o; });
   var BY = {};
   R.forEach(function (r) { BY[r.sym] = r; });
+  IXR.forEach(function (r) { BY[r.sym] = r; });
   var M = {};
   (BW.arts || []).forEach(function (a) { (a.tickers || []).forEach(function (t) { (M[t] = M[t] || []).push(a); }); });
   var CAPS = BW.caps || {}, MOVES = BW.moves || [];
@@ -96,7 +98,10 @@
     dbot: [[0, .8], [.15, .15], [.5, .65], [.75, .15], [1, .85]],
     ihns: [[0, .9], [.12, .45], [.25, .65], [.45, .05], [.65, .65], [.8, .45], [1, .85]],
     rbot: [[0, .85], [.1, .5], [.25, .22], [.5, .1], [.75, .22], [.9, .5], [1, .8]],
-    cup: [[0, .8], [.1, .5], [.3, .15], [.5, .1], [.7, .2], [.85, .6], [.9, .78], [.95, .65], [1, .9]]
+    cup: [[0, .8], [.1, .5], [.3, .15], [.5, .1], [.7, .2], [.85, .6], [.9, .78], [.95, .65], [1, .9]],
+    tbot: [[0, .85], [.12, .15], [.28, .6], [.42, .15], [.58, .6], [.74, .15], [.9, .8], [1, .95]],
+    rect: [[0, .2], [.1, .8], [.25, .2], [.4, .8], [.55, .2], [.7, .8], [.85, .2], [1, .95]],
+    bpen: [[0, .05], [.3, .85], [.4, .6], [.5, .8], [.6, .66], [.7, .76], [.8, .7], [1, .95]]
   };
   var PAT = {
     stairu: { n: 'Ascending staircase', b: 'u', k: 'Trend', y: .85, s: SH.stairu, what: 'Price keeps making higher highs and higher lows, like climbing steps.', read: 'An established uptrend. Traders try to buy the small pullbacks (the dips) instead of chasing the highs.', trig: 'There is no single trigger. The idea fails if price falls below the last higher low.' },
@@ -114,9 +119,14 @@
     ihns: { n: 'Inverse head and shoulders', b: 'u', k: 'Reversal', y: .65, s: SH.ihns, what: 'Three dips. The middle one (the head) is the deepest, the outer two (shoulders) are shallower. A line over the two bounces is the neckline.', read: 'Each push down is weaker than the last. A bullish turn.', trig: 'A close above the neckline.' },
     rbot: { n: 'Rounded bottom', b: 'u', k: 'Reversal', y: .8, s: SH.rbot, what: 'A slow, smooth curve down and back up, like a bowl.', read: 'Selling fades gradually and buyers take over. A bullish turn.', trig: 'Price climbing back to the level where the bowl began.' },
     rtop: { n: 'Rounded top', b: 'd', k: 'Reversal', y: .2, s: mir(SH.rbot), what: 'A slow, smooth curve up and back down, like an upside-down bowl.', read: 'Buying fades gradually and sellers take over. A bearish turn.', trig: 'Price falling back to the level where the curve began.' },
+    tbot: { n: 'Triple bottom', b: 'u', k: 'Reversal', y: .6, s: SH.tbot, what: 'Price falls to about the same low three times, with two bounces between them: a W with an extra leg.', read: 'Sellers failed three times at the same level. A bullish turn, and a stronger one than a double bottom.', trig: 'A close above the higher of the two bounces between the lows.' },
+    ttop: { n: 'Triple top', b: 'd', k: 'Reversal', y: .4, s: mir(SH.tbot), what: 'Price rises to about the same high three times, with two dips between them.', read: 'Buyers failed three times at the same level. A bearish turn.', trig: 'A close below the lower of the two dips between the highs.' },
+    rect: { n: 'Rectangle', b: 'e', k: 'Continuation', y: .8, s: SH.rect, what: 'Price bounces between a flat ceiling and a flat floor, touching each at least twice.', read: 'A pause. The break usually follows the trend that came before it.', trig: 'A close above the ceiling or below the floor, ideally on higher volume.' },
+    bpen: { n: 'Bull pennant', b: 'u', k: 'Continuation', y: .76, s: SH.bpen, what: 'A sharp rise (the pole) followed by a small, tightening triangle.', read: 'A short rest in a strong run. Like a flag, but the pause narrows to a point.', trig: 'A close above the top of the pennant. The target adds the pole height.' },
+    rpen: { n: 'Bear pennant', b: 'd', k: 'Continuation', y: .24, s: mir(SH.bpen), what: 'A sharp drop (the pole) followed by a small, tightening triangle.', read: 'A short pause in a strong fall.', trig: 'A close below the bottom of the pennant. The target subtracts the pole height.' },
     cup: { n: 'Cup and handle', b: 'u', k: 'Continuation', y: .8, s: SH.cup, what: 'A bowl-shaped base followed by a small dip (the handle).', read: 'A recovery that pauses before trying for new highs. Bullish.', trig: 'A close above the rim of the cup.' }
   };
-  var PAT_ORDER = ['dbot', 'ihns', 'rbot', 'cup', 'asc', 'bflag', 'fwedge', 'stairu', 'sym', 'dtop', 'hns', 'rtop', 'rwedge', 'desc', 'rflag', 'staird'];
+  var PAT_ORDER = ['dbot', 'tbot', 'ihns', 'rbot', 'cup', 'asc', 'bflag', 'bpen', 'fwedge', 'stairu', 'rect', 'sym', 'dtop', 'ttop', 'hns', 'rtop', 'rwedge', 'desc', 'rflag', 'rpen', 'staird'];
   function patSvg(key, w, hgt) {
     var P = PAT[key], W = w || 150, H = hgt || 70, pad = 6;
     var svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': P.n + ' shape' });
@@ -124,6 +134,37 @@
     function Y(y) { return pad + (1 - y) * (H - 2 * pad); }
     if (P.y != null) svg.appendChild(sv('line', { x1: pad, x2: W - pad, y1: Y(P.y), y2: Y(P.y), stroke: '#8a5cd6', 'stroke-width': 1.3, 'stroke-dasharray': '4 3' }));
     svg.appendChild(sv('path', { d: P.s.map(function (q, i) { return (i ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1); }).join(''), fill: 'none', stroke: P.b === 'd' ? '#bf4f43' : P.b === 'u' ? '#1a7545' : '#587263', 'stroke-width': 2.2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    return svg;
+  }
+
+  // ------------------------------------------------------------ candlesticks (shapes drawn here; names and text come from bw_trade.py)
+  var CB = { D: [[.95, .97, .85, .87], [.87, .89, .77, .79]], U: [[.2, .3, .18, .28], [.28, .4, .26, .38]] };
+  var CNS = {
+    hammer: CB.D.concat([[.64, .68, .24, .67]]), invham: CB.D.concat([[.64, .96, .62, .68]]), hang: CB.U.concat([[.66, .7, .3, .69]]), shoot: CB.U.concat([[.48, .92, .46, .52]]),
+    doji: CB.U.concat([[.58, .8, .36, .585]]), bmaru: [[.3, .62, .29, .61]], rmaru: [[.8, .81, .4, .41]],
+    bengulf: CB.D.concat([[.62, .64, .5, .52], [.48, .8, .46, .78]]), rengulf: CB.U.concat([[.5, .62, .48, .6], [.64, .66, .4, .42]]),
+    pierce: CB.D.concat([[.8, .82, .52, .54], [.46, .76, .44, .7]]), dcc: CB.U.concat([[.5, .8, .48, .78], [.84, .86, .56, .6]]),
+    bharami: CB.D.concat([[.8, .82, .5, .52], [.6, .68, .58, .66]]), rharami: CB.U.concat([[.5, .82, .48, .8], [.7, .72, .6, .62]]),
+    tweezb: CB.D.concat([[.7, .72, .5, .52], [.52, .72, .5, .7]]), tweezt: CB.U.concat([[.5, .8, .48, .78], [.78, .8, .55, .57]]),
+    mstar: CB.D.concat([[.8, .82, .5, .52], [.46, .5, .4, .44], [.48, .84, .46, .8]]), estar: CB.U.concat([[.5, .82, .48, .8], [.84, .9, .8, .86], [.82, .84, .5, .52]]),
+    spin: CB.U.concat([[.5, .85, .15, .56]]), dragon: CB.D.concat([[.66, .67, .2, .665]]), gravest: CB.U.concat([[.5, .95, .49, .505]]),
+    inside: [[.3, .9, .25, .8], [.6, .75, .45, .55]], nr4: [[.3, .9, .2, .8], [.7, .95, .5, .55], [.5, .85, .35, .75], [.6, .72, .52, .66]],
+    gapup: [[.2, .4, .15, .35], [.55, .75, .5, .7]], gapdn: [[.8, .85, .6, .65], [.4, .45, .2, .25]],
+    soldiers: [[.3, .45, .28, .43], [.42, .6, .4, .58], [.57, .75, .55, .73]], crows: [[.8, .82, .65, .67], [.68, .7, .5, .52], [.53, .55, .35, .37]]
+  };
+  var CDL = BW.cdl || {};
+  function cdlName(k) { return CDL[k] ? CDL[k][0] : k; }
+  function cdlSvg(k, w, hgt) {
+    var bars0 = CNS[k] || [], W = w || 110, H = hgt || 70, pad = 6, n = bars0.length || 1, step = (W - 2 * pad) / n;
+    var lo0 = Math.min.apply(null, bars0.map(function (b) { return b[2]; })), hi0 = Math.max.apply(null, bars0.map(function (b) { return b[1]; })), sp0 = (hi0 - lo0) || 1;
+    var bars = bars0.map(function (b) { return b.map(function (v) { return (v - lo0) / sp0; }); });
+    var svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': cdlName(k) + ' shape' });
+    function Y(y) { return pad + (1 - y) * (H - 2 * pad); }
+    bars.forEach(function (b, i) {
+      var x = pad + step * i + step / 2, up = b[3] >= b[0], col = up ? '#1a7545' : '#bf4f43', bw = Math.min(14, step * 0.6);
+      svg.appendChild(sv('line', { x1: x, x2: x, y1: Y(b[1]), y2: Y(b[2]), stroke: col, 'stroke-width': 1.6 }));
+      svg.appendChild(sv('rect', { x: x - bw / 2, y: Math.min(Y(b[0]), Y(b[3])), width: bw, height: Math.max(3, Math.abs(Y(b[0]) - Y(b[3]))), fill: up ? '#a8e6c1' : '#f5c2bb', stroke: col, 'stroke-width': 1.4 }));
+    });
     return svg;
   }
   function patOf(r) {
@@ -421,6 +462,8 @@
 
   // ------------------------------------------------------------ size, hold window, article counts
   var SIZES = [['Large', 'Large (over $10B)'], ['Mid', 'Mid ($2B to $10B)'], ['Small', 'Small ($300M to $2B)'], ['Micro', 'Micro (under $300M)']];
+  var IXN = { SPX: 'S&P 500', DJI: 'Dow 30', NDX: 'Nasdaq-100' };
+  function capText(c) { return c >= 1e12 ? '$' + (c / 1e12).toFixed(1) + 'T' : c >= 1e9 ? '$' + (c / 1e9).toFixed(1) + 'B' : c >= 1e6 ? '$' + (c / 1e6).toFixed(0) + 'M' : '$' + Math.round(c / 1e3) + 'K'; }
   function sizeOf(sym) {
     var c = CAPS[sym];
     return c == null ? null : c >= 1e10 ? 'Large' : c >= 2e9 ? 'Mid' : c >= 3e8 ? 'Small' : 'Micro';
@@ -448,19 +491,23 @@
   }
 
   // ------------------------------------------------------------ TODAY
-  var BULL = ['dbot', 'ihns', 'rbot', 'fwedge', 'cup', 'asc', 'bflag', 'stairu', 'sym'];
+  var BULL = ['dbot', 'tbot', 'ihns', 'rbot', 'fwedge', 'cup', 'asc', 'bflag', 'bpen', 'stairu', 'sym', 'rect'];
+  var BEAR = ['dtop', 'ttop', 'hns', 'rwedge', 'rtop'];
   function bullPat(r) { var p = patOf(r); return p && p.bias === 'u' && p.state === 'f' && BULL.indexOf(p.key) >= 0 ? p : null; }
-  function buyRow(r, showHold) {
+  function chip(r) {
+    var p = patOf(r);
+    return p ? h('span', { class: 'hide-s' }, pillEl(p.name + (p.state === 'c' ? ' ✓' : ''), p.bias === 'u' ? 'up' : p.bias === 'd' ? 'down' : 'mixed', 'Chart pattern from the closing prices' + (p.state === 'c' ? ' (breakout level just crossed)' : ' (still forming)'))) : null;
+  }
+  function buyRow(r) {
     var p = bullPat(r), trg = p && p.trig != null ? p.trig : r.hi, fail = p && p.stop != null ? p.stop : r.lo, tg = p && p.tgt != null ? p.tgt : r.tgt, sz = sizeOf(r.sym), hd = holdOf(r);
-    var bits = [p ? p.name + ' forming' : 'Quiet base', 'breakout level ' + money(trg) + ' (' + pct(trg / r.price - 1, 0) + ')', 'target ' + money(tg) + ' (' + pct(tg / r.price - 1, 0) + ')', 'idea fails below ' + money(fail)];
-    if (showHold !== false && hd.c === 'up') bits.push('hold ' + hd.t);
-    return h('li', { tabindex: 0, role: 'link', onclick: function () { goSym(r.sym); }, onkeydown: function (e) { if (e.key === 'Enter') goSym(r.sym); } },
+    var full = r.name + '. ' + (p ? p.name + ' forming. ' : 'Quiet base. ') + 'Breakout level ' + money(trg) + ' (' + pct(trg / r.price - 1, 0) + '). Target ' + money(tg) + ' (' + pct(tg / r.price - 1, 0) + '). Idea fails below ' + money(fail) + '.' + (hd.c === 'up' ? ' Hold window: ' + hd.t + '.' : '');
+    return h('li', { tabindex: 0, role: 'link', title: full, onclick: function () { goSym(r.sym); }, onkeydown: function (e) { if (e.key === 'Enter') goSym(r.sym); } },
       h('span', { class: 'sym', text: r.sym }),
-      h('span', { class: 'grow' }, h('div', { class: 'small', text: r.name }), h('div', { class: 'muted small wrap', text: bits.join(' · ') })),
-      h('span', { class: 'hide-s' }, countsPill(r.sym)),
+      h('span', { class: 'grow small' }, h('b', { class: 't-up', text: 'target ' + pct(tg / r.price - 1, 0) }), h('span', { class: 'muted', text: ' · stop ' + pct(fail / r.price - 1, 0) + ' · break ' + money(trg) + (hd.c === 'up' ? ' · hold ' + hd.t.replace('about ', '') : '') })),
+      chip(r),
       sz ? h('span', { class: 'hide-s' }, pillEl(sz, 'none', 'Company size by market value')) : null,
       h('span', { class: 'n small', text: money(r.price) }),
-      r.rr != null ? pillEl(r.rr.toFixed(1) + ' : 1', 'mixed', 'Reward vs risk: the distance up to the target compared with the distance down to where the idea fails') : null,
+      r.rr != null ? pillEl(r.rr.toFixed(1) + ':1', 'mixed', 'Reward vs risk') : null,
       pillEl(String(Math.round(r.bs)), 'up', 'Buy-low score out of 100'));
   }
   var TIRED = { m: 'momentum fading', d: 'RSI lower than at its last high', h: 'heavy selling this week', l: 'just closed below its 20-day average' };
@@ -470,23 +517,32 @@
     if (r.e20 >= 0.05) out.push(Math.round(r.e20 * 100) + '% above its 20-day average');
     if (r.rsi > 65) out.push('RSI ' + Math.round(r.rsi) + (r.rsi >= 70 ? ' (stretched)' : ''));
     (r.tr || []).forEach(function (k) { out.push(TIRED[k]); });
-    if (p && p.bias === 'd' && ['dtop', 'hns', 'rwedge', 'rtop'].indexOf(p.key) >= 0) out.push(patLabel(p).toLowerCase());
+    if (p && p.bias === 'd' && BEAR.indexOf(p.key) >= 0) out.push(patLabel(p).toLowerCase());
     return out;
+  }
+  var TSH = { m: 'momentum fading', d: 'RSI divergence', h: 'heavy selling', l: 'lost 20-day avg' };
+  function sellShort(r) {
+    var o = [];
+    if (r.r60 != null && r.r60 >= 0.15) o.push('+' + Math.round(r.r60 * 100) + '% in 3 mo');
+    if (r.rsi > 65) o.push('RSI ' + Math.round(r.rsi));
+    (r.tr || []).slice(0, 2).forEach(function (k) { o.push(TSH[k]); });
+    return o.join(' · ');
   }
   function sellRow(r) {
     var sz = sizeOf(r.sym), why = sellReasons(r), avg = r.price / (1 + r.e20);
-    return h('li', { tabindex: 0, role: 'link', onclick: function () { goSym(r.sym); }, onkeydown: function (e) { if (e.key === 'Enter') goSym(r.sym); } },
+    var full = r.name + '. ' + why.join('; ') + '. Re-check on a close below ' + money(avg) + ' (20-day average).';
+    return h('li', { tabindex: 0, role: 'link', title: full, onclick: function () { goSym(r.sym); }, onkeydown: function (e) { if (e.key === 'Enter') goSym(r.sym); } },
       h('span', { class: 'sym', text: r.sym }),
-      h('span', { class: 'grow' }, h('div', { class: 'small', text: r.name }), h('div', { class: 'muted small wrap', text: why.slice(0, 5).join(' · ') + ' · re-check on a close below ' + money(avg) + ' (20-day average)' })),
-      h('span', { class: 'hide-s' }, countsPill(r.sym)),
+      h('span', { class: 'grow small' }, sellShort(r), h('span', { class: 'muted', text: ' · watch ' + money(avg) })),
+      chip(r),
       sz ? h('span', { class: 'hide-s' }, pillEl(sz, 'none', 'Company size by market value')) : null,
       h('span', { class: 'n small', text: money(r.price) }),
       h('span', { class: 'n small ' + tone(r.d20), text: pct(r.d20, 0) }),
       pillEl(String(Math.round(r.ss)), 'down', 'Sell-high score out of 100'));
   }
-  var celebrated = false, TD = { sort: 'strength', size: '', bp: '', sp: '' }, TD_MORE = false, TD_N = 30;
+  var celebrated = false, TD = { sort: 'strength', size: '', bp: '', sp: '', tr: 'swing' }, TD_MORE = false, TD_N = 30;
   function viewToday() {
-    var liquid = R.filter(function (r) { return r.liq; });
+    var liquid = R.filter(function (r) { return r.liq && !r.etf; });
     var inside = liquid.filter(function (r) { return r.st === 'i'; }).sort(function (a, b) { return b.score - a.score; });
     var broke = liquid.filter(function (r) { return r.st === 'a'; }).sort(function (a, b) { return (b.vr5 || 0) - (a.vr5 || 0); });
     var near = inside.filter(function (r) { return r.gap <= 0.03; }).length;
@@ -502,10 +558,11 @@
       if (TD.size) xs = xs.filter(function (x) { return sizeOf(getR(x).sym) === TD.size; });
       if (TD.sort === 'low') xs.sort(function (a, b) { return getR(a).price - getR(b).price; });
       if (TD.sort === 'high') xs.sort(function (a, b) { return getR(b).price - getR(a).price; });
-      return xs.slice(0, TD_MORE ? TD_N : 8);
+      return xs.slice(0, TD_MORE ? TD_N : 6);
     }
     el.appendChild(h('div', { class: 'stats' },
-      h('div', { class: 'stat' }, h('b', { text: R.length.toLocaleString('en-US') }), h('span', { text: 'US stocks scanned' })),
+      h('div', { class: 'stat' }, h('b', { text: R.filter(function (r) { return !r.etf; }).length.toLocaleString('en-US') }), h('span', { text: 'US stocks scanned' })),
+      h('div', { class: 'stat' }, h('b', { text: R.filter(function (r) { return r.etf; }).length.toLocaleString('en-US') }), h('span', { text: 'ETFs scanned' })),
       h('div', { class: 'stat' }, h('b', { text: String(BUYS.length) }), h('span', { text: 'in the buy-low zone' })),
       h('div', { class: 'stat' }, h('b', { text: String(SELLS.length) }), h('span', { text: 'in the sell-high zone' })),
       h('div', { class: 'stat' }, h('b', { text: String(shapes) }), h('span', { text: 'chart patterns spotted' })),
@@ -563,7 +620,7 @@
       shown.forEach(function (r) { ul.appendChild(rowFn(r)); });
       if (!shown.length) ul.appendChild(h('li', { class: 'muted', style: 'cursor:default', text: TD.size && f.length ? 'None of the ' + TD_N + ' strongest are ' + TD.size.toLowerCase() + ' companies (or their size is not known).' : empty }));
       var cnt = {};
-      list.forEach(function (r) { var p = patOf(r); if (p && ((side > 0 && bullPat(r)) || (side < 0 && p.bias === 'd' && ['dtop', 'hns', 'rwedge', 'rtop'].indexOf(p.key) >= 0))) cnt[p.key] = (cnt[p.key] || 0) + 1; });
+      list.forEach(function (r) { var p = patOf(r); if (p && ((side > 0 && bullPat(r)) || (side < 0 && p.bias === 'd' && BEAR.indexOf(p.key) >= 0))) cnt[p.key] = (cnt[p.key] || 0) + 1; });
       var keys = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }), chips = null;
       if (keys.length) {
         chips = h('div', { class: 'chips', style: 'margin:6px 0' });
@@ -572,6 +629,53 @@
       var all = list.length > 8 ? h('button', { class: 'btn ghost', type: 'button', style: 'margin-top:8px', text: 'See all ' + list.length + ' in the screener', onclick: function () { F = Object.assign({}, DEF, { stg: side > 0 ? 'B' : 'T', sort: side > 0 ? 'bs' : 'ss', dir: -1 }); go('#screener'); } }) : null;
       return h('div', null, h('h3', { text: title + ' (' + list.length + ')' }), h('p', { class: 'muted small', style: 'margin-top:2px', text: sub }), chips, ul, all);
     }
+
+    var ixs = h('div');
+    if (IXR.length) {
+      var tiles = h('div', { class: 'stats' });
+      IXR.forEach(function (r) {
+        var up = r.d1 >= 0;
+        tiles.appendChild(h('div', { class: 'stat ixt', tabindex: 0, role: 'link', title: 'Open the chart for ' + r.name, onclick: function () { goSym(r.sym); }, onkeydown: function (e) { if (e.key === 'Enter') goSym(r.sym); } },
+          h('b', { text: Math.round(r.price).toLocaleString('en-US') }), h('span', { text: r.name }),
+          h('span', { class: 'small ' + (up ? 't-up' : 't-down'), text: pct(r.d1, 1) + ' today · ' + pct(r.d20, 1) + ' in 20 days' }), h('span', {}, r.stg && STG[r.stg] ? pillEl(STG[r.stg][0], STG[r.stg][1], STG[r.stg][2]) : null)));
+      });
+      ixs.appendChild(tiles);
+    }
+    var SWS = liquid.filter(function (r) { return r.sw; }).sort(function (a, b) { return b.sw[0] - a.sw[0]; });
+    var DYS = liquid.filter(function (r) { return r.dy; }).sort(function (a, b) { return b.dy[0] - a.dy[0]; });
+    var RL = { pat: 'Chart pattern', brk: 'Breakout on volume', pull: 'Pullback to 20-day average', macd: 'MACD turned up', cdl: 'Candlestick', vol: 'Heavy volume', move: 'Big move today', lvl: 'At a key level' };
+    function trigText(why) {
+      return why.filter(function (w) { return ['trend', 'adm', 'liq'].indexOf(w[0]) < 0; }).map(function (w) { return w[0] === 'pat' ? w[1].split(',')[0] : w[0] === 'cdl' ? w[1].replace('candlestick: ', '') : RL[w[0]] || w[1]; }).join(' + ');
+    }
+    function tradeRow(r, kind) {
+      var o = kind === 'swing' ? r.sw : r.dy, why = o[kind === 'swing' ? 4 : 5], sz = sizeOf(r.sym);
+      var tip = r.name + '. Why: ' + why.map(function (w) { return w[1]; }).join('; ') + '.' + (kind === 'swing' ? ' Stop ' + money(o[1]) + ', target ' + money(o[2]) + '.' : '');
+      return h('li', { tabindex: 0, role: 'link', title: tip, onclick: function () { goSym(r.sym); }, onkeydown: function (e) { if (e.key === 'Enter') goSym(r.sym); } },
+        h('span', { class: 'sym', text: r.sym }),
+        h('span', { class: 'grow small' }, trigText(why), kind === 'swing' ? h('span', { class: 'muted', text: ' · stop ' + money(o[1]) + ' · target ' + money(o[2]) }) : h('span', { class: 'muted', text: ' · ' + (o[1] === 'up' ? 'leans up' : o[1] === 'down' ? 'leans down' : 'no lean') + ' · moves ' + (o[4] * 100).toFixed(1) + '% a day' })),
+        sz ? h('span', { class: 'hide-s' }, pillEl(sz, 'none', 'Company size by market value')) : null,
+        h('span', { class: 'n small', text: money(r.price) }),
+        kind === 'swing' ? pillEl(o[3].toFixed(1) + ':1', 'mixed', 'Reward vs risk') : pillEl(o[3].toFixed(1) + 'x vol', o[3] >= 2 ? 'up' : 'watch', 'Today\'s volume against its 20-day average'),
+        pillEl(String(Math.round(o[0])), kind === 'swing' ? 'up' : 'watch', 'Score out of 100'));
+    }
+    function tcol(title, sub, list, kind, empty) {
+      var xs = arrange(list, function (x) { return x; }), ul = h('ul', { class: 'list cmp' });
+      xs.forEach(function (r) { ul.appendChild(tradeRow(r, kind)); });
+      if (!xs.length) ul.appendChild(h('li', { class: 'muted', style: 'cursor:default', text: TD.size && list.length ? 'None of the strongest are ' + TD.size.toLowerCase() + ' companies.' : empty }));
+      return h('div', null, h('h3', { text: title + ' (' + list.length + ')' }), h('p', { class: 'muted small', style: 'margin-top:2px', text: sub }), ul);
+    }
+    var tp = h('div', { class: 'panel' }, h('h2', { text: 'Trade ideas: swing and day' }),
+      h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'Each row says which pattern or indicator put it on the list. Hover (or press and hold) a row for every reason. Both lists use end-of-day prices and volume, so they are watch lists for the next session, not live signals.' }),
+      h('div', { class: 'grid2' },
+        tcol('Swing trades: a few days to a few weeks', 'Needs an uptrend plus a trigger: a bullish chart pattern near its breakout level, a pullback to the rising 20-day average, a volume breakout, a MACD turn or a bullish candlestick. Shows a stop and a target.', SWS, 'swing', 'No liquid stock has a swing setup today.'),
+        tcol('Day trades: busy stocks to watch tomorrow', 'Heavy volume, big daily range and a decision level. This site has no intraday prices, so it cannot tell you when to enter. It only says which stocks are active enough to be worth watching.', DYS, 'day', 'No liquid stock is unusually active today.')),
+      h('p', { class: 'small muted', style: 'margin-top:8px', text: 'Day trading is risky and most people who try it lose money. Swing trades can gap past a stop overnight. Neither list is advice.' }));
+    var PENS = R.filter(function (r) { return !r.etf && r.price < 5 && r.dv >= 250000 && r.st === 'i'; }).sort(function (a, b) { return b.score - a.score; }).slice(0, 12);
+    var pen = h('details', { class: 'panel soft' }, h('summary', { class: 'sym', style: 'cursor:pointer', text: 'Penny stocks under $5 (high risk): ' + R.filter(function (r) { return !r.etf && r.price < 5; }).length + ' scanned' }));
+    var pul = h('ul', { class: 'list cmp' });
+    PENS.forEach(function (r) { pul.appendChild(h('li', { tabindex: 0, role: 'link', onclick: function () { goSym(r.sym); } }, h('span', { class: 'sym', text: r.sym }), h('span', { class: 'grow small', text: r.name + ' · ' + r.ex }), chip(r), h('span', { class: 'n small', text: money(r.price) }), scoreCell(r.score))); });
+    pen.appendChild(h('div', { style: 'margin-top:10px' }, h('p', { class: 'notice bad', text: 'Penny stocks swing wildly, trade thinly and are often targeted by pump-and-dump schemes. Most of the stocks on lists like stocksunder1.org trade over the counter (OTC), which this site cannot list automatically. To scan specific ones, put their tickers in pennies.txt. All listed stocks under $5 are scanned: use the Screener filter "Price: under $5".' }),
+      h('p', { class: 'small muted', style: 'margin:6px 0', text: 'Highest readiness among stocks under $5 that trade at least $250,000 a day and have not broken out:' }), pul));
     var bsp = h('div', { class: 'panel' });
     bsp.appendChild(h('h2', { text: 'Buy low before the breakout. Sell high after it.' }));
     bsp.appendChild(h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'Left: liquid stocks that sit low and quiet in their recent range, still under the level they need to break, with room to run and a clear place where the idea fails. Right: stocks that already ran up, sit near their highs, and show signs of tiring. Closing prices only. Tap a stock to see its chart and the reasons.' }));
@@ -583,7 +687,41 @@
     bsp.appendChild(h('p', { style: 'margin-top:8px;display:flex;gap:8px;flex-wrap:wrap' }, h('button', { class: 'btn ghost', type: 'button', text: TD_MORE ? 'Show fewer' : 'Show more (up to ' + TD_N + ' each)', onclick: function () { TD_MORE = !TD_MORE; redraw(); } }),
       h('button', { class: 'btn', type: 'button', text: 'Spread my money across these', onclick: function () { go('#spread'); } })));
     bsp.appendChild(h('p', { class: 'small muted', style: 'margin-top:8px', text: 'These are chart setups for learning, not advice. A setup can fail: that is why every buy-low row shows where the idea fails. The Track record tab shows how these scores did in past data.' }));
+    el.appendChild(ixs);
     el.appendChild(bsp);
+    el.appendChild(tp);
+    var ETFS = R.filter(function (r) { return r.etf === 1 && r.liq; });
+    var ELIST = {
+      low: ETFS.filter(function (r) { return r.stg === 'B' && r.bs != null; }).sort(function (a, b) { return b.bs - a.bs; }),
+      hold: ETFS.filter(function (r) { var a = hzTotal(r, 2), b = hzTotal(r, 3); return a != null && b != null && a >= 3 && b >= 3; }).sort(function (a, b) { return (b.d252 || 0) - (a.d252 || 0); }),
+      sell: ETFS.filter(function (r) { return r.stg === 'T' && r.ss != null; }).sort(function (a, b) { return b.ss - a.ss; })
+    };
+    function etfRow(r, k) {
+      var hd = holdOf(r), p = patOf(r), tg = bullPat(r) && bullPat(r).tgt != null ? bullPat(r).tgt : r.tgt;
+      var info = k === 'low' ? h('span', { class: 'grow small' }, h('b', { class: 't-up', text: 'target ' + pct(tg / r.price - 1, 0) }), h('span', { class: 'muted', text: ' · stop ' + pct(r.lo / r.price - 1, 0) + (hd.c === 'up' ? ' · hold ' + hd.t.replace('about ', '') : '') }))
+        : k === 'hold' ? h('span', { class: 'grow small' }, h('span', { class: tone(r.d252), text: (r.d252 != null ? pct(r.d252, 0) : '-') + ' in a year' }), h('span', { class: 'muted', text: ' · hold ' + hd.t.replace('about ', '') + ' · re-check under ' + pct(r.lo / r.price - 1, 0) }))
+        : h('span', { class: 'grow small', text: sellShort(r) });
+      return h('li', { tabindex: 0, role: 'link', title: r.name, onclick: function () { goSym(r.sym); }, onkeydown: function (e) { if (e.key === 'Enter') goSym(r.sym); } },
+        h('span', { class: 'sym', text: r.sym }), info, chip(r), h('span', { class: 'n small', text: money(r.price) }), pillEl(String(Math.round(k === 'sell' ? r.ss : k === 'low' ? r.bs : r.score)), k === 'sell' ? 'down' : 'up', 'Score out of 100'));
+    }
+    function ecol(title, sub, k, empty) {
+      var xs = ELIST[k].slice(), ul = h('ul', { class: 'list cmp' });
+      if (TD.sort === 'low') xs.sort(function (a, b) { return a.price - b.price; });
+      if (TD.sort === 'high') xs.sort(function (a, b) { return b.price - a.price; });
+      xs.slice(0, TD_MORE ? 15 : 6).forEach(function (r) { ul.appendChild(etfRow(r, k)); });
+      if (!xs.length) ul.appendChild(h('li', { class: 'muted', style: 'cursor:default', text: empty }));
+      return h('div', null, h('h3', { text: title + ' (' + ELIST[k].length + ')' }), h('p', { class: 'muted small', style: 'margin-top:2px', text: sub }), ul,
+        ELIST[k].length > 6 ? h('button', { class: 'btn ghost', type: 'button', style: 'margin-top:8px', text: 'See all ' + ELIST[k].length + ' in the screener', onclick: function () { F = Object.assign({}, DEF, { kind: 'etf' }, k === 'low' ? { stg: 'B', sort: 'bs', dir: -1 } : k === 'sell' ? { stg: 'T', sort: 'ss', dir: -1 } : { hz: '2', hzside: 'buy', sort: 'hz', dir: -1 }); go('#screener'); } }) : null);
+    }
+    var etp = h('div', { class: 'panel' }, h('h2', { text: 'ETF ideas' }),
+      h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'An ETF holds many stocks or bonds in one purchase, so one bad company hurts less. These lists use the same chart rules as stocks. Leveraged, inverse, volatility, covered-call and similar ETFs are scanned but left out of these lists because they can lose value quickly or erode over time. Order follows the price control above.' }),
+      h('div', { class: 'grid3' },
+        ecol('Low and quiet', 'Sitting low in a quiet range, under their breakout level.', 'low', 'No liquid ETF is in the buy-low zone today.'),
+        ecol('Steady uptrend, long hold', 'Chart looks ok to buy for a year and for 1+ years. Sorted by 1-year gain.', 'hold', 'No liquid ETF passes both long-term checks today.'),
+        ecol('High and tired', 'Ran up, near highs, with signs of tiring.', 'sell', 'No liquid ETF looks tired at the top today.')),
+      h('p', { class: 'small muted', style: 'margin-top:8px', text: 'Charts do not show an ETF\'s fees, what it holds or how it is built. Check those before buying. Not advice.' }));
+    el.appendChild(etp);
+    el.appendChild(pen);
     el.appendChild(h('details', { class: 'panel soft' }, h('summary', { class: 'sym', style: 'cursor:pointer', text: 'Chart signals by time span (this week, month, year, 1+ years)' }), h('div', { style: 'margin-top:10px' }, sig)));
 
     function listPanel(title, sub, rows, fn, empty) {
@@ -684,7 +822,7 @@
   }
 
   // ------------------------------------------------------------ SCREENER
-  var DEF = { stg: '', pat: '', sec: '', q: '', liquid: true, ex: '', sp: false, scoreMin: 0, state: '', up: false, rsi: '', tpctMin: '', vr: '', rec: false, outlook: '', pmin: '', pmax: '', hz: '', hzside: '', preset: '', sort: 'score', dir: -1, page: 0 };
+  var DEF = { kind: '', prange: '', ix: '', pen: '', stg: '', pat: '', sec: '', q: '', liquid: true, ex: '', sp: false, scoreMin: 0, state: '', up: false, rsi: '', tpctMin: '', vr: '', rec: false, outlook: '', pmin: '', pmax: '', hz: '', hzside: '', preset: '', sort: 'score', dir: -1, page: 0 };
   var F = Object.assign({}, DEF);
   var PRESETS = [
     ['near', 'Near a breakout', { state: 'i', scoreMin: 55 }, function (r) { return r.gap <= 0.03; }, 'Not broken out yet, within 3% of the 20-day high, readiness 55+.'],
@@ -695,6 +833,8 @@
     ['rec', 'Named by the sites', { rec: true }, null, 'Mentioned in the headlines on the Picks tab.'],
     ['buylow', 'Buy low (before breakout)', { stg: 'B', sort: 'bs' }, null, 'Quiet, low in its recent range, under its breakout level, with room to the target.'],
     ['sellhigh', 'Sell high (tired)', { stg: 'T', sort: 'ss' }, null, 'Ran up, near its highs, with signs of tiring.'],
+    ['swingp', 'Swing-trade ideas', { sort: 'swg' }, function (r) { return !!r.sw; }, 'Uptrend plus a trigger such as a pattern, pullback, volume breakout, MACD turn or candlestick.'],
+    ['dayp', 'Day-trade watch', { sort: 'dyl' }, function (r) { return !!r.dy; }, 'Heavy volume and a big daily range. Daily data only, no intraday prices.'],
     ['shape', 'Bullish shape forming', { sort: 'bs' }, function (r) { return !!bullPat(r); }, 'A bullish chart pattern from the guide is forming and has not confirmed yet.']
   ];
   var SORTS = {
@@ -702,12 +842,21 @@
     hz: function (r) { var t = hzTotal(r, +F.hz); return t == null ? -9 : t; }, sym: function (r) { return r.sym; }, price: function (r) { return r.price; }, d1: function (r) { return r.d1; }, d20: function (r) { return r.d20; },
     score: function (r) { return r.score; }, sig: function (r) { return r.st === 'a' ? 100 : 100 - r.gap * 100; }, vs: function (r) { return r.price / r.hi - 1; },
     sq: function (r) { return 1 - r.rank; }, vr: function (r) { return r.vr5 == null ? -1 : r.vr5; }, rsi: function (r) { return r.rsi; },
-    tpct: function (r) { return r.tpct; }, swing: function (r) { return r.swing == null ? -1 : r.swing; }, rec: function (r) { return (M[r.sym] || []).length; }
+    tpct: function (r) { return r.tpct; }, swing: function (r) { return r.swing == null ? -1 : r.swing; }, rec: function (r) { return (M[r.sym] || []).length; },
+    cap: function (r) { return CAPS[r.sym] == null ? null : CAPS[r.sym]; }, dvol: function (r) { return r.dv == null ? null : r.dv; }, swg: function (r) { return r.sw ? r.sw[0] : null; }, dyl: function (r) { return r.dy ? r.dy[0] : null; }
   };
   function applyFilter() {
     var q = F.q.trim().toUpperCase(), pr = PRESETS.filter(function (p) { return p[0] === F.preset; })[0];
     var out = R.filter(function (r) {
-      if (F.liquid && !r.liq) return false;
+      if (F.liquid && !r.liq && !F.pen) return false;
+      if (F.kind === 'stock' && r.etf) return false;
+      if (F.kind === 'etf' && r.etf !== 1 && r.etf !== 2) return false;
+      if (F.kind === 'etfplain' && r.etf !== 1) return false;
+      if (F.prange) { var pr_ = F.prange.split('-'); if (r.price < +pr_[0] || r.price >= +pr_[1]) return false; }
+      if (F.pen === 'pen' && !(r.price < 5 && r.dv >= 100000)) return false;
+      if (F.pen === 'sub1' && !(r.price < 1 && r.dv >= 100000)) return false;
+      if (F.pen === 'sub01' && !(r.price < 0.1 && r.dv >= 25000)) return false;
+      if (F.ix) { var xs_ = r.ix || []; if (F.ix === 'none') { if (xs_.length) return false; } else if (F.ix === 'any') { if (!xs_.length) return false; } else if (xs_.indexOf(F.ix) < 0) return false; }
       if (q && r.sym.indexOf(q) !== 0 && r.name.toUpperCase().indexOf(q) < 0) return false;
       if (F.ex && r.ex !== F.ex) return false;
       if (F.sp && !r.sp) return false;
@@ -732,7 +881,7 @@
       return true;
     });
     var f = SORTS[F.sort] || SORTS.score;
-    out.sort(function (a, b) { var x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * F.dir || b.score - a.score; });
+    out.sort(function (a, b) { var x = f(a), y = f(b); if (x == null || y == null) return x == null && y == null ? b.score - a.score : x == null ? 1 : -1; return (x < y ? -1 : x > y ? 1 : 0) * F.dir || b.score - a.score; });
     return out;
   }
   function viewScreener() {
@@ -752,6 +901,14 @@
       presetNote.textContent = cur ? cur[1] + ': ' + cur[4] : 'Pick a preset, or set your own filters below.';
     }
     function ctl(label, node) { return h('label', null, label, node); }
+    function ordSel() {
+      var O = [['score|-1', 'Readiness, highest first'], ['cap|1', 'Company size: smallest to largest'], ['cap|-1', 'Company size: largest to smallest'], ['price|1', 'Price: low to high'], ['price|-1', 'Price: high to low'],
+        ['bs|-1', 'Buy-low score'], ['ss|-1', 'Sell-high score'], ['swg|-1', 'Swing-trade score'], ['dyl|-1', 'Day-trade score'], ['dvol|-1', 'Dollars traded a day']];
+      var s2 = h('select', { 'aria-label': 'Order by' }), cur = F.sort + '|' + F.dir;
+      O.forEach(function (o) { var op = h('option', { value: o[0], text: o[1] }); if (o[0] === cur) op.selected = true; s2.appendChild(op); });
+      s2.addEventListener('change', function () { var p = s2.value.split('|'); F.sort = p[0]; F.dir = +p[1]; F.page = 0; paintResults(); });
+      return s2;
+    }
     function sel(key, opts) {
       var s = h('select', { 'aria-label': key });
       opts.forEach(function (o) { var op = h('option', { value: o[0], text: o[1] }); if (String(F[key]) === String(o[0])) op.selected = true; s.appendChild(op); });
@@ -777,6 +934,11 @@
         ctl('Search', q), ctl('Exchange', sel('ex', exOpts)),
         ctl('Setup', sel('stg', [['', 'Any']].concat(Object.keys(STG).map(function (k) { return [k, STG[k][0]]; })))),
         ctl('Chart pattern', sel('pat', [['', 'Any']].concat(PAT_ORDER.map(function (k) { return [k, PAT[k].n]; })))),
+        ctl('Type', sel('kind', [['', 'Stocks and ETFs'], ['stock', 'Stocks only'], ['etf', 'ETFs only (all)'], ['etfplain', 'ETFs, no leveraged or inverse']])),
+        ctl('Price range', sel('prange', [['', 'Any'], ['0-1', 'Under $1'], ['1-5', '$1 to $5'], ['5-20', '$5 to $20'], ['20-50', '$20 to $50'], ['50-100', '$50 to $100'], ['100-500', '$100 to $500'], ['500-1000000', 'Over $500']])),
+        ctl('Order by', ordSel()),
+        ctl('Index', sel('ix', [['', 'Any'], ['SPX', 'S&P 500'], ['DJI', 'Dow Jones 30'], ['NDX', 'Nasdaq-100'], ['any', 'In any of these'], ['none', 'Not in these indexes']])),
+        ctl('Price', sel('pen', [['', 'Any'], ['pen', 'Under $5 (penny stocks)'], ['sub1', 'Under $1'], ['sub01', 'Under 10 cents']])),
         ctl('Sector', sel('sec', [['', 'Any']].concat(Object.keys(secs).sort().map(function (k) { return [k, k]; })))),
         ctl('Min readiness score', sel('scoreMin', [[0, 'Any'], [40, '40+'], [55, '55+'], [65, '65+'], [75, '75+']])),
         ctl('Breakout status', sel('state', [['', 'Any'], ['i', 'Not broken out yet'], ['a', 'Above 20-day high']])),
@@ -792,11 +954,11 @@
       var rows = applyFilter(), per = 25, pages = Math.max(1, Math.ceil(rows.length / per));
       F.page = Math.min(F.page, pages - 1);
       results.textContent = '';
-      var heads = [['sym', 'Stock'], ['price', 'Price', 1], ['d1', '1 day', 1, 1], ['d20', '20 days', 1, 1], ['score', 'Readiness'], ['sig', 'Signal'], ['stg', 'Setup'], ['pat', 'Pattern', 0, 1], ['vs', 'vs 20d high', 1], ['sq', 'Squeeze', 1, 1], ['vr', 'Volume', 1, 1], ['rsi', 'RSI', 1, 1], ['tpct', 'Chart target', 1], ['swing', '2wk swing', 1, 1], ['rec', 'Sites', 1, 1]];
+      var heads = [['sym', 'Stock'], ['price', 'Price', 1], ['cap', 'Size', 1], ['d1', '1 day', 1, 1], ['d20', '20 days', 1, 1], ['score', 'Readiness'], ['sig', 'Signal'], ['stg', 'Setup'], ['pat', 'Pattern', 0, 1], ['vs', 'vs 20d high', 1], ['sq', 'Squeeze', 1, 1], ['vr', 'Volume', 1, 1], ['rsi', 'RSI', 1, 1], ['tpct', 'Chart target', 1], ['swing', '2wk swing', 1, 1], ['rec', 'Sites', 1, 1]];
       var tr = h('tr');
       heads.forEach(function (x) {
         var th = h('th', { class: 's' + (x[2] ? ' r' : '') + (x[3] ? ' hide-s' : '') + (F.sort === x[0] ? ' on' : ''), tabindex: 0, role: 'button', title: 'Sort by ' + x[1], text: x[1] + (F.sort === x[0] ? (F.dir < 0 ? ' ▼' : ' ▲') : '') });
-        function sort() { if (F.sort === x[0]) F.dir = -F.dir; else { F.sort = x[0]; F.dir = x[0] === 'sym' ? 1 : -1; } paintResults(); }
+        function sort() { if (F.sort === x[0]) F.dir = -F.dir; else { F.sort = x[0]; F.dir = x[0] === 'sym' || x[0] === 'cap' ? 1 : -1; } paintResults(); }
         th.addEventListener('click', sort); th.addEventListener('keydown', function (e) { if (e.key === 'Enter') sort(); });
         tr.appendChild(th);
       });
@@ -804,8 +966,9 @@
       rows.slice(F.page * per, F.page * per + per).forEach(function (r) {
         var f = flagOf(r), mm = (M[r.sym] || []).length, vs = r.price / r.hi - 1;
         tb.appendChild(h('tr', { class: 'go', tabindex: 0, onclick: function () { goSym(r.sym); }, onkeydown: function (e) { if (e.key === 'Enter') goSym(r.sym); } },
-          h('td', null, h('span', { class: 'sym', text: r.sym }), h('div', { class: 'muted small nm', text: r.name + (r.sp ? ' · S&P 500' : '') })),
+          h('td', null, h('span', { class: 'sym', text: r.sym }), h('div', { class: 'muted small nm', text: r.name + (r.ix && r.ix.length ? ' · ' + r.ix.map(function (k) { return IXN[k] || k; }).join(', ') : '') + (r.etf ? ' · ETF' + (r.etf === 2 ? ' (leveraged, inverse or special)' : '') : r.price < 5 ? ' · penny stock' : '') })),
           h('td', { class: 'n', text: money(r.price) }),
+          h('td', { class: 'n small', title: CAPS[r.sym] != null ? 'Market value ' + capText(CAPS[r.sym]) : 'Market value not known for this stock', text: CAPS[r.sym] != null ? capText(CAPS[r.sym]) : '-' }),
           h('td', { class: 'n hide-s ' + tone(r.d1), text: pct(r.d1) }), h('td', { class: 'n hide-s ' + tone(r.d20), text: pct(r.d20) }),
           h('td', null, scoreCell(r.score)),
           h('td', null, f ? pillEl(f.t, f.c, f.tip) : h('span', { class: 'muted', text: '-' })),
@@ -895,6 +1058,34 @@
     pn.appendChild(h('p', { class: 'small muted', style: 'margin-top:8px', text: 'The guide\'s general rules: wait one or two sessions after the break to confirm it, put the stop beyond the pattern\'s last high (bearish shapes) or last low (bullish shapes), and measure the target by projecting the pattern\'s height from the break. The site finds shapes in closing prices only, so lines are approximate. Shapes appear in random price moves too, so check the Track record tab to see how they did.' }));
     return pn;
   }
+  function stockExtras(r, hd) {
+    var pn = h('div', { class: 'panel' }, h('h3', { text: 'Trade and hold plan' }));
+    var bp_ = patOf(r), bull = bp_ && bp_.bias === 'u', stop = bull && bp_.stop != null && bp_.stop < r.price ? bp_.stop : r.lo, avg = r.price / (1 + r.e20);
+    var days = CAL && CAL.target_days ? CAL.target_days : 20;
+    var u = h('ul', { class: 'plain' });
+    function li(t) { u.appendChild(h('li', { class: 'small', text: t })); }
+    li('Hold window from the chart: ' + hd.t + '.');
+    li('Exit level: if you bought near today\'s price (' + money(r.price) + '), a close below ' + money(stop) + ' (' + pct(stop / r.price - 1, 0) + ') means the idea failed. This site cannot know what you paid, so every level is measured from today\'s price.');
+    li('As price rises, raise your re-check level toward the 20-day average (about ' + money(avg) + '). A close under it is how most chart readers spot a rise that is tiring.');
+    li('Time check: if it has not moved toward its target within about ' + days + ' trading days, re-check why you own it.');
+    if (hd.c === 'up' && /year|months/.test(hd.t) && hzTotal(r, 2) != null) li('Windows of 6 months or more need a monthly review: re-check if its year signal turns from buy to neutral or sell.');
+    pn.appendChild(u);
+    if (r.sw) pn.appendChild(h('p', { class: 'small', style: 'margin-top:6px' }, h('b', { text: 'Swing-trade reading: ' }), r.sw[4].map(function (w) { return w[1]; }).join('; ') + '. Stop ' + money(r.sw[1]) + ', target ' + money(r.sw[2]) + '.'));
+    if (r.dy) pn.appendChild(h('p', { class: 'small', style: 'margin-top:6px' }, h('b', { text: 'Day-trade watch: ' }), r.dy[5].map(function (w) { return w[1]; }).join('; ') + '. Daily data only, so no entry timing.'));
+    if (!r.sw && !r.dy) pn.appendChild(h('p', { class: 'small muted', style: 'margin-top:6px', text: 'It is not on the swing-trade or day-trade list today.' }));
+    var tags = h('div', { class: 'chips', style: 'margin-top:8px' });
+    (r.ix || []).forEach(function (k) { tags.appendChild(pillEl(IXN[k] || k, 'none', 'Member of this index')); });
+    if (!(r.ix || []).length && r.ex !== 'Index') tags.appendChild(pillEl('Not in the S&P 500, Dow 30 or Nasdaq-100', 'none', 'Russell index membership is not tagged because no free list exists'));
+    if (r.price < 5) tags.appendChild(pillEl('Penny stock: high risk', 'down', 'Priced under $5'));
+    pn.appendChild(tags);
+    pn.appendChild(h('p', { style: 'margin-top:8px' }, h('a', { href: 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(r.ex === 'Index' ? ({ _SPX: 'SP:SPX', _DJI: 'DJ:DJI', _RUT: 'TVC:RUT', _IXIC: 'NASDAQ:IXIC', _NDX: 'NASDAQ:NDX' }[r.sym] || r.sym) : r.sym), target: '_blank', rel: 'noopener noreferrer', class: 'btn ghost', text: 'Open in TradingView (free)' })));
+    if ((r.cd || []).length) {
+      var cw = h('div', { class: 'stack', style: 'margin-top:8px' });
+      r.cd.forEach(function (k) { var d = CDL[k] || []; cw.appendChild(h('div', { style: 'display:flex;gap:10px;align-items:center' }, cdlSvg(k, 90, 56), h('div', { class: 'small' }, h('b', { text: cdlName(k) + ' ' }), pillEl(d[1] === 'u' ? 'Bullish' : d[1] === 'd' ? 'Bearish' : 'Either way', d[1] === 'u' ? 'up' : d[1] === 'd' ? 'down' : 'mixed'), h('div', { class: 'muted', text: (d[3] || '') + ' ' + (d[4] || '') })))); });
+      pn.appendChild(h('h3', { style: 'margin-top:10px', text: 'Candlestick shape on the latest days' })); pn.appendChild(cw);
+    }
+    return pn;
+  }
   function viewStock(sym) {
     var el = h('div', { class: 'stack' });
     el.appendChild(h('div', { class: 'panel soft' }, h('label', { class: 'small muted', for: 'symsearch', text: 'Find a stock' }), symSearch(goSym)));
@@ -935,7 +1126,7 @@
         h('div', { class: 'lv' }, h('b', { class: 't-down', text: String(cn.sell) }), h('span', { text: 'say sell (underweight, underperform)' }))),
       h('p', { class: 'small muted', style: 'margin-top:8px', text: cn.n ? cn.n + ' headline' + (cn.n === 1 ? '' : 's') + ' named it: ' + cn.up + ' upgrade' + (cn.up === 1 ? '' : 's') + ', ' + cn.down + ' downgrade' + (cn.down === 1 ? '' : 's') + (bankN ? ', ' + bankN + ' naming an investment bank' : '') + '. Headlines that give no rating are not counted as buy, hold or sell.' : 'No headline on the Picks tab named this stock.' }),
       h('p', { class: 'small muted', style: 'margin-top:6px', text: 'The hold window is the longest time span on which the chart looks ok to buy. It is a guideline for when to re-check, not advice.' }));
-    el.appendChild(h('div', { class: 'cols' }, h('div', { class: 'stack' }, h('div', { class: 'panel' }, chartBlock(sym)), patPanel(r)), h('div', { class: 'stack' }, setupPanel(r), hh, hp, sc)));
+    el.appendChild(h('div', { class: 'cols' }, h('div', { class: 'stack' }, h('div', { class: 'panel' }, chartBlock(sym)), patPanel(r)), h('div', { class: 'stack' }, setupPanel(r), stockExtras(r, hd), hh, hp, sc)));
     // time horizons
     var hzc = h('div', { class: 'cards' });
     HZS.forEach(function (hd, i) {
@@ -1111,7 +1302,7 @@
     var seg = h('div', { class: 'chips' });
     function paint() {
       seg.textContent = ''; body.textContent = '';
-      [['chart', 'Read a chart'], ['key', 'Key indicators'], ['score', 'How the score works'], ['bsl', 'Buy low, sell high'], ['pats', 'Chart patterns'], ['spr', 'Spreading money'], ['hz', 'Buy and sell signals'], ['words', 'Rating words'], ['high', 'How high?'], ['gloss', 'Glossary']].forEach(function (x) { seg.appendChild(h('button', { class: 'chip' + (LN.sec === x[0] ? ' on' : ''), type: 'button', text: x[1], onclick: function () { LN.sec = x[0]; paint(); } })); });
+      [['chart', 'Read a chart'], ['key', 'Key indicators'], ['score', 'How the score works'], ['bsl', 'Buy low, sell high'], ['pats', 'Chart patterns'], ['cdl', 'Candlesticks'], ['trd', 'Swing and day trades'], ['spr', 'Spreading money'], ['hz', 'Buy and sell signals'], ['words', 'Rating words'], ['high', 'How high?'], ['gloss', 'Glossary']].forEach(function (x) { seg.appendChild(h('button', { class: 'chip' + (LN.sec === x[0] ? ' on' : ''), type: 'button', text: x[1], onclick: function () { LN.sec = x[0]; paint(); } })); });
       if (LN.sec === 'chart') {
         var ex = R.filter(function (r) { return CH[r.sym] && r.liq && r.st === 'i'; }).sort(function (a, b) { return b.score - a.score; })[0] || R.filter(function (r) { return CH[r.sym]; })[0];
         body.appendChild(h('div', { class: 'panel' }, h('h3', { text: 'A real chart, step by step' }),
@@ -1149,9 +1340,23 @@
             h('p', { class: 'small', text: P.what }), h('p', { class: 'small', text: P.read }), h('p', { class: 'small muted', text: 'Trigger: ' + P.trig })));
         });
         body.appendChild(h('div', { class: 'panel stack' }, h('h3', { text: 'Chart patterns this site looks for' }),
-          h('p', { class: 'small', text: 'These follow the guide "11 chart patterns you should know" on forex.com: staircase, ascending, descending and symmetrical triangles, flag, wedge, double top, double bottom, head and shoulders, rounded top and bottom, and cup and handle. The site checks each stock\'s last 6 months of closing prices and shows the best match. Purple dashed line = the trigger level.' }), gd,
+          h('p', { class: 'small', text: 'The site looks for ' + PAT_ORDER.length + ' chart shapes. The first set follows the guide "11 chart patterns you should know" on forex.com: staircase, ascending, descending and symmetrical triangles, flag, wedge, double top, double bottom, head and shoulders, rounded top and bottom, and cup and handle. Added later: triple top and bottom, rectangle, and bull and bear pennants. The site checks each stock\'s last 6 months of closing prices and shows the best match. Purple dashed line = the trigger level.' }), gd,
           h('p', { class: 'small', text: 'General rules from the guide: wait one or two sessions after a break to see that it holds; for bullish shapes put the stop under the previous significant low, for bearish ones above the previous high; the usual target is the height of the pattern measured from the break.' }),
-          h('p', { class: 'notice', text: 'Finding patterns by computer is rough. It uses closing prices only, so the shapes are approximate, and similar shapes also appear in random price moves. The Track record tab shows what followed each kind of pattern in past data. Pennants and rectangles are not included.' })));
+          h('p', { class: 'notice', text: 'Finding patterns by computer is rough. It uses closing prices only, so the shapes are approximate, and similar shapes also appear in random price moves. The Track record tab shows what followed each kind of pattern in past data. Analysts catalog roughly 75 classical patterns, but many are near-duplicates, and some (diamonds, broadening formations, island reversals) are not detected here. With the candlestick formations the site uses ' + (PAT_ORDER.length + Object.keys(CNS).length) + ' shapes.' })));
+      } else if (LN.sec === 'cdl') {
+        var cg = h('div', { class: 'patgrid' });
+        Object.keys(CNS).forEach(function (k) {
+          var d = CDL[k] || [k, 'e', 1, '', ''];
+          cg.appendChild(h('div', { class: 'patcard' }, cdlSvg(k, 130, 70), h('div', { class: 'head' }, h('b', { text: d[0] }), pillEl(d[1] === 'u' ? 'Bullish' : d[1] === 'd' ? 'Bearish' : 'Either way', d[1] === 'u' ? 'up' : d[1] === 'd' ? 'down' : 'mixed')), h('p', { class: 'small', text: d[3] }), h('p', { class: 'small muted', text: d[4] })));
+        });
+        body.appendChild(h('div', { class: 'panel stack' }, h('h3', { text: 'Candlestick formations this site looks for' }),
+          h('p', { class: 'small', text: 'Each candle shows one day: the thick body runs from the open to the close (green = closed higher, red = closed lower) and the thin lines show the day\'s high and low. A formation is a short pattern of one to three candles that ends on the latest day. The site checks all ' + Object.keys(CNS).length + ' of these on every stock.' }), cg,
+          h('p', { class: 'notice', text: 'Analysts catalog 40 or more candlestick formations. These are the common ones, defined by rules on open, high, low and close and on the five days before. A single candle is a weak signal on its own. It counts for more at a level the chart already shows (a breakout line, a pullback to a moving average).' })));
+      } else if (LN.sec === 'trd') {
+        body.appendChild(h('div', { class: 'panel stack' }, h('h3', { text: 'How the swing and day-trade lists are chosen' }),
+          h('p', { text: 'Swing trades last a few days to a few weeks. A stock needs an uptrend (20-day average above the 50-day, price above both, not overbought) and at least one trigger: a bullish chart pattern within 4% of its breakout level, a pullback to the rising 20-day average with RSI between 40 and 62, a close above the 20-day high on 1.5 times normal volume, a MACD turn up, or a bullish candlestick. Points: pattern up to 30, uptrend 15, pullback 20, volume breakout 25, MACD 10, candlestick 10, RSI 5. It needs 45 and a trigger. The stop is about 2.5 average daily moves below the price (3% to 12%), or the pattern\'s own fail level. The target is the pattern target, or twice the risk.' }),
+          h('p', { text: 'Day-trade watch means busy stocks: at least $10M traded a day, an average daily move of 2.5% or more, and volume at least 1.2 times normal. Points: volume surge 30, big move today 20, room to trade 20, at a decision level 15, candlestick 10, very liquid 5. This site only has end-of-day prices, so it cannot see what happens inside the day or say when to enter.' }),
+          h('p', { class: 'notice', text: 'Day trading is hard. Studies of retail day traders have found that most lose money after costs. Treat the day list as a list of stocks to watch with a live chart open, not a list to buy.' })));
       } else if (LN.sec === 'spr') {
         body.appendChild(h('div', { class: 'panel stack' }, h('h3', { text: 'Why spread your money' }),
           h('p', { text: 'If all your money sits in one stock or one industry, one bad surprise can hurt a lot. Spreading it over several stocks in different sectors means no single failure sinks you. It does not remove risk, and when the whole market falls most stocks fall together.' }),
@@ -1207,16 +1412,16 @@
       if (TK.sec === 'log') {
         var log = (BW.log || []);
         if (!log.length) { body.appendChild(h('p', { class: 'notice', text: 'The log starts today. Each daily update saves that day\'s top picks with their price. Later updates show how each one did, using real prices. Come back in a week or two.' })); return; }
-        var tb = h('tbody'), wins = 0, done = 0, KL = { ready: ['Breakout-ready', 'watch'], buy: ['Buy-low', 'up'], sell: ['Sell-high', 'down'] };
+        var tb = h('tbody'), wins = 0, done = 0, KL = { ready: ['Breakout-ready', 'watch'], buy: ['Buy-low', 'up'], sell: ['Sell-high', 'down'], swing: ['Swing', 'up'], day: ['Day watch', 'mixed'] };
         log.forEach(function (e) {
           var kd = e.kind || 'ready', ret = e.now != null ? e.now / e.price - 1 : null;
-          var good = ret == null ? null : kd === 'sell' ? ret < 0 : ret > 0;
+          var good = ret == null || kd === 'day' ? null : kd === 'sell' ? ret < 0 : ret > 0;
           if (ret != null && e.days >= 5) { done++; if (good) wins++; }
           tb.appendChild(h('tr', { class: 'go', tabindex: 0, onclick: function () { goSym(e.sym); } }, h('td', { text: e.date }), h('td', null, pillEl(KL[kd][0], KL[kd][1])), h('td', null, h('span', { class: 'sym', text: e.sym })), h('td', { class: 'n', text: String(Math.round(e.score)) }), h('td', { class: 'n', text: money(e.price) }),
             h('td', { class: 'n', text: money(e.now) }), h('td', { class: 'n ' + (good == null ? '' : good ? 't-up' : 't-down'), text: pct(ret) }), h('td', { class: 'n', text: kd === 'sell' ? (e.low != null ? pct(e.low / e.price - 1) : '-') : (e.best != null ? pct(e.best / e.price - 1) : '-') }), h('td', { class: 'n', text: e.tgt ? money(e.tgt) : '-' }),
             h('td', null, kd === 'sell' ? (ret == null ? pillEl('not yet', 'none') : good ? pillEl('fell', 'up') : pillEl('kept rising', 'down')) : (e.best != null && e.tgt && e.best >= e.tgt ? pillEl('reached', 'up') : pillEl('not yet', 'none')))));
         });
-        body.appendChild(h('div', { class: 'panel' }, h('h3', { text: 'How our past top picks did' }), h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'Every day the site saves its highest-scoring liquid stocks and their price that day. This table follows them with real prices afterward. ' + (done ? 'Of ' + done + ' picks older than 5 trading days, ' + wins + ' went the way the list said (up for breakout-ready and buy-low, down for sell-high). ' : '') + 'Small numbers here mean little; the History check has far more data.' }),
+        body.appendChild(h('div', { class: 'panel' }, h('h3', { text: 'How our past top picks did' }), h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'Every day the site saves its highest-scoring liquid stocks and their price that day. This table follows them with real prices afterward. ' + (done ? 'Of ' + done + ' picks older than 5 trading days, ' + wins + ' went the way the list said (up for breakout-ready, buy-low and swing, down for sell-high; day-watch rows are not scored because the site cannot see the day). ' : '') + 'Small numbers here mean little; the History check has far more data.' }),
           h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, ['Date', 'List', 'Stock', 'Score', 'Price then', 'Price now', 'Change', 'Best (sell: lowest) since', 'Target', 'Result'].map(function (t) { return h('th', { text: t }); }))), tb))));
       } else if (TK.sec === 'bsh' || TK.sec === 'pth') {
         var C = BW.cal || {}, tbx = h('tbody');

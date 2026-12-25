@@ -58,10 +58,11 @@ def js_json(obj):
     return json.dumps(obj, separators=(",", ":"), default=float, allow_nan=False).replace("</", "<\\/")
 
 
-def write_assets(site, meta, cols, rows, arts, feeds, cal, analyst, log, charts, caps=None, moves=None):
+def write_assets(site, meta, cols, rows, arts, feeds, cal, analyst, log, charts, caps=None, moves=None, extra=None):
     os.makedirs(site, exist_ok=True)
     v = bc.VERSION
     bw = dict(meta=meta, cols=cols, rows=rows, arts=arts, feeds=feeds, cal=cal, analyst=analyst, log=log, caps=caps or {}, moves=moves or [])
+    bw.update(extra or {})
     with open(os.path.join(site, "stocks.js"), "w", encoding="utf-8") as f:
         f.write("window.BW=" + js_json(bw) + ";\n")
     with open(os.path.join(site, "charts.js"), "w", encoding="utf-8") as f:

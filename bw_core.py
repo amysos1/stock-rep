@@ -19,7 +19,7 @@ what actually happened after each kind of signal.
 import numpy as np
 import pandas as pd
 
-VERSION = "3.3.0"
+VERSION = "3.5.0"
 LIQ_PRICE = 5.0           # "liquid" = price at least this...
 LIQ_DOLLAR_VOL = 2_000_000  # ...and average daily dollars traded at least this
 TARGET_DAYS = 20          # how long a target is given to be reached
@@ -491,8 +491,8 @@ def bucket_for(score, cal):
 # stage codes shown on the page
 STAGES = {"B": "Building a base (buy-low zone)", "N": "Near a breakout", "K": "Breaking out", "R": "Running up",
           "T": "Tired at the top (sell-high zone)", "D": "Downtrend", "-": "No clear setup"}
-BULL_FORMING = ("dbot", "ihns", "rbot", "fwedge", "cup", "asc", "bflag", "stairu", "sym")   # shapes that help the buy-low score while forming
-BEAR_TOPS = ("dtop", "hns", "rwedge", "rtop")                                              # shapes that help the sell-high score
+BULL_FORMING = ("dbot", "tbot", "ihns", "rbot", "fwedge", "cup", "asc", "bflag", "bpen", "stairu", "sym", "rect")   # shapes that help the buy-low score while forming
+BEAR_TOPS = ("dtop", "ttop", "hns", "rwedge", "rtop")                                              # shapes that help the sell-high score
 BUY_SHOW, SELL_SHOW = 50, 45                                                             # score needed to appear on Today
 
 

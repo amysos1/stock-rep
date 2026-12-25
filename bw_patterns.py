@@ -30,6 +30,8 @@ CATALOG = {
     "ihns": ("Inverse head and shoulders", "u"), "hns": ("Head and shoulders", "d"),
     "rbot": ("Rounded bottom", "u"), "rtop": ("Rounded top", "d"),
     "cup": ("Cup and handle", "u"),
+    "ttop": ("Triple top", "d"), "tbot": ("Triple bottom", "u"), "rect": ("Rectangle", "e"),
+    "bpen": ("Bull pennant", "u"), "rpen": ("Bear pennant", "d"),
 }
 
 
@@ -482,6 +484,115 @@ def _cup(c, piv):
 # ------------------------------------------------------------------ public
 
 
+def _triple(c, piv, bottom):
+    """Three turning points at about the same level with two opposite turns between them (version 3.4)."""
+    n, last = len(c), float(c[-1])
+    typ = "L" if bottom else "H"
+    P = [p for p in piv if p[0] >= n - 120]
+    if len(P) < 5:
+        return None
+    seq = P[-5:] if P[-1][2] == typ else P[-6:-1] if len(P) >= 6 else None
+    if not seq or len(seq) < 5 or seq[0][2] != typ:
+        return None
+    a, m1, b, m2, d = seq
+    lv = [a[1], b[1], d[1]]
+    ref = min(lv) if bottom else max(lv)
+    if (max(lv) - min(lv)) / ref > 0.02:
+        return None
+    nk = max(m1[1], m2[1]) if bottom else min(m1[1], m2[1])
+    depth = abs(nk - ref) / ref
+    sdv = float(np.std(np.diff(np.log(c))))
+    if depth < 0.08 or depth < 1.2 * sdv * np.sqrt(d[0] - a[0]) or not (20 <= d[0] - a[0] <= 110) or n - 1 - d[0] > 45:
+        return None
+    cross = _first_cross(c, nk, bottom, d[0] + 1)
+    if cross is None:
+        if bottom and last < ref * 0.985:
+            return None
+        if (not bottom) and last > ref * 1.015:
+            return None
+        state = "f"
+    else:
+        if n - 1 - cross > 5 or (bottom and last <= nk) or ((not bottom) and last >= nk):
+            return None
+        state = "c"
+    height = abs(nk - sum(lv) / 3)
+    tgt = nk + height if bottom else nk - height
+    lines = [(a[0], a[1], m1[0], m1[1], "s"), (m1[0], m1[1], b[0], b[1], "s"), (b[0], b[1], m2[0], m2[1], "s"), (m2[0], m2[1], d[0], d[1], "s"), (a[0], nk, n - 1, nk, "t")]
+    return _make(n, "tbot" if bottom else "ttop", state, nk, tgt, ref, 0.8, lines)
+
+
+def _rect(c, piv):
+    """Rectangle: price bounces between a flat ceiling and a flat floor, at least two touches on each."""
+    n, last = len(c), float(c[-1])
+    P = [p for p in piv[:-1] if p[0] >= n - 80]
+    H = [p for p in P if p[2] == "H"][-4:]
+    L = [p for p in P if p[2] == "L"][-4:]
+    if len(H) < 2 or len(L) < 2 or len(H) + len(L) < 4:
+        return None
+    hh, ll = [p[1] for p in H], [p[1] for p in L]
+    top, bot = float(np.mean(hh)), float(np.mean(ll))
+    if (max(hh) - min(hh)) / top > 0.03 or (max(ll) - min(ll)) / bot > 0.03:
+        return None
+    s0 = min(H[0][0], L[0][0])
+    height = top - bot
+    if n - 1 - s0 < 20 or not (0.05 <= height / bot <= 0.25):
+        return None
+    seg = c[s0:n - 3]
+    if (seg > top * 1.02).any() or (seg < bot * 0.98).any():
+        return None
+    prior = float(c[s0] / c[max(0, s0 - 30)] - 1)
+    bias = "u" if prior >= 0.06 else "d" if prior <= -0.06 else "e"
+    lines = [(s0, top, n - 1, top, "t"), (s0, bot, n - 1, bot, "t")]
+    conf = 0.5 + 0.1 * (len(H) + len(L) - 4)
+    if last > top:
+        if last > top * 1.08 or bias == "d":
+            return None
+        return _make(n, "rect", "c", top, top + height, bot, conf, lines, "u")
+    if last < bot:
+        if last < bot * 0.92 or bias == "u":
+            return None
+        return _make(n, "rect", "c", bot, bot - height, top, conf, lines, "d")
+    if bias == "d":
+        return _make(n, "rect", "f", bot, bot - height, top, conf, lines, "d")
+    return _make(n, "rect", "f", top, top + height, bot, conf, lines, "u" if bias == "u" else "e")
+
+
+def _pennant(c):
+    """Pennant: a sharp move (the pole) followed by a small, tightening pause."""
+    n, last = len(c), float(c[-1])
+    sd = float(np.std(np.diff(np.log(c))))
+    for k in range(8, 21):
+        base = n - 1 - k
+        if base < 20:
+            break
+        for pl in (8, 12, 16, 20):
+            p0 = base - pl
+            if p0 < 0:
+                continue
+            pole = c[base] / c[p0] - 1
+            if abs(pole) < max(0.12, 3.0 * sd * np.sqrt(pl)):
+                continue
+            seg = c[base:]
+            h1, h2 = seg[:k // 2 + 1], seg[k // 2:]
+            r1, r2 = float(h1.max() - h1.min()), float(h2.max() - h2.min())
+            hi, lo = float(seg.max()), float(seg.min())
+            if r1 <= 0 or r2 > 0.6 * r1 or (hi - lo) > 0.45 * abs(c[base] - c[p0]):
+                continue
+            up = pole > 0
+            if (up and lo < c[base] - 0.5 * (c[base] - c[p0])) or ((not up) and hi > c[base] + 0.5 * (c[p0] - c[base])):
+                continue
+            height = abs(c[base] - c[p0])
+            lines = [(p0, c[p0], base, c[base], "s"), (base, hi, n - 1, hi - 0.6 * (hi - lo) * 0, "t"), (base, lo, n - 1, lo, "t")]
+            trig = hi if up else lo
+            if (up and last > hi) or ((not up) and last < lo):
+                if abs(last / trig - 1) > 0.08:
+                    continue
+                return _make(n, "bpen" if up else "rpen", "c", trig, trig + height if up else trig - height, lo if up else hi, 0.6, lines)
+            if lo * 0.99 <= last <= hi * 1.01:
+                return _make(n, "bpen" if up else "rpen", "f", trig, trig + height if up else trig - height, lo if up else hi, 0.6, lines)
+    return None
+
+
 def find_patterns(close):
     """All patterns found in the last ~140 closes, best first. [] when there is not enough history."""
     c = np.asarray(close, dtype=float)[-WIN:]
@@ -492,7 +603,8 @@ def find_patterns(close):
     piv = zigzag(c, max(0.03, 2.0 * sd))
     found = []
     for fn in (lambda: _double(c, piv, True), lambda: _double(c, piv, False), lambda: _hns(c, piv, True), lambda: _hns(c, piv, False),
-               lambda: _channel(c, piv), lambda: _flag(c), lambda: _stairs(c, piv), lambda: _rounded(c, True), lambda: _rounded(c, False), lambda: _cup(c, piv)):
+               lambda: _channel(c, piv), lambda: _flag(c), lambda: _stairs(c, piv), lambda: _rounded(c, True), lambda: _rounded(c, False), lambda: _cup(c, piv),
+               lambda: _triple(c, piv, True), lambda: _triple(c, piv, False), lambda: _rect(c, piv), lambda: _pennant(c)):
         try:
             r = fn()
         except Exception:

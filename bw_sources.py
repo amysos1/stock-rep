@@ -78,11 +78,15 @@ def clean_name(name):
     return n.strip() or name.strip()
 
 
+ETF_SET = set()   # tickers the symbol files mark as ETFs (filled by parse_symbol_file)
+LEVERAGED_RE = re.compile(r"\b(2X|3X|-1X|-2X|-3X|ULTRA\w*|BULL|BEAR|SHORT(?![- ]?TERM)|INVERSE|LEVERAGED|DAILY|OPTION INCOME|COVERED CALL|BUFFER\w*|VOLATILITY|VIX)\b", re.I)
+
+
 def parse_symbol_file(text, other=False):
     """One Nasdaq Trader symbol file -> {Yahoo ticker: (company name, exchange)}.
 
     Files are pipe-delimited with a header line and a final 'File Creation Time' line.
-    Test issues, ETFs, troubled issuers and non-common-stock names are dropped.
+    Test issues, troubled issuers and non-common-stock names are dropped. ETFs are kept and recorded in ETF_SET (version 3.5).
     """
     lines = [l for l in text.splitlines() if l.strip()]
     if not lines:
@@ -104,13 +108,20 @@ def parse_symbol_file(text, other=False):
         def get(name):
             i = col.get(name)
             return f[i].strip() if i is not None and i < len(f) else ""
-        if get("Test Issue") == "Y" or get("ETF") == "Y":
+        if get("Test Issue") == "Y":
             continue
+        is_etf = get("ETF") == "Y"
         if not other and get("Financial Status") not in ("N", ""):
             continue
         sym = f[sym_col].strip().upper()
         name = f[name_col].strip()
-        if "$" in sym or "=" in sym or not SYM_RE.fullmatch(sym) or SKIP_NAME_RE.search(name):
+        if "$" in sym or "=" in sym or not SYM_RE.fullmatch(sym):
+            continue
+        if is_etf:
+            if "ETN" in name.split() or "Exchange Traded Note" in name:
+                continue
+            ETF_SET.add(sym.replace(".", "-"))
+        elif SKIP_NAME_RE.search(name):
             continue
         exch = EXCHANGES.get(get("Exchange"), "Other") if other else "Nasdaq"
         out[sym.replace(".", "-")] = (clean_name(name), exch)
@@ -201,7 +212,13 @@ def download_prices(tickers, period="2y", chunk=100, retries=2, min_days=130, pa
                     continue
                 idx = pd.DatetimeIndex(df.index).tz_localize(None)
                 vol = df["Volume"].fillna(0).to_numpy(dtype=float) if "Volume" in df else [0.0] * len(df)
-                out[t] = (pd.Series(df["Close"].to_numpy(dtype=float), index=idx), pd.Series(vol, index=idx))
+                cl = pd.Series(df["Close"].to_numpy(dtype=float), index=idx)
+                try:   # last 12 days of open, high, low (for candlestick shapes); adjusted like the close
+                    if all(k in df for k in ("Open", "High", "Low")):
+                        cl.attrs["ohl"] = dict(o=df["Open"].to_numpy(dtype=float)[-12:], h=df["High"].to_numpy(dtype=float)[-12:], l=df["Low"].to_numpy(dtype=float)[-12:])
+                except Exception:
+                    pass
+                out[t] = (cl, pd.Series(vol, index=idx))
             except Exception:
                 failed.append(t)
     return out, failed
@@ -383,3 +400,93 @@ def price_targets(tk):
         except (TypeError, ValueError):
             pass
     return out if "mean" in out or "median" in out else None
+
+
+# ------------------------------------------------------------- sizes, sectors and index lists (version 3.4)
+
+NASDAQ_SCREENER = "https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=25000&offset=0&download=true"
+NASDAQ_SECTORS = {"technology": "Information Technology", "health care": "Health Care", "finance": "Financials", "consumer discretionary": "Consumer Discretionary",
+                  "consumer staples": "Consumer Staples", "industrials": "Industrials", "energy": "Energy", "utilities": "Utilities",
+                  "real estate": "Real Estate", "basic materials": "Materials", "telecommunications": "Communication Services",
+                  "miscellaneous": ""}
+
+
+def _money(x):
+    try:
+        s = str(x).replace("$", "").replace(",", "").strip()
+        v = float(s)
+        return v if v > 0 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def parse_nasdaq_facts(payload):
+    """Nasdaq's screener download -> {Yahoo-style ticker: (market value in dollars or None, sector name)}."""
+    rows = ((payload or {}).get("data") or {}).get("rows") or (payload or {}).get("data", {}).get("table", {}).get("rows") or []
+    out = {}
+    for r in rows:
+        sym = str(r.get("symbol", "")).strip().upper().replace("/", "-").replace("^", "-")
+        if not sym:
+            continue
+        sec = NASDAQ_SECTORS.get(str(r.get("sector", "")).strip().lower(), str(r.get("sector", "")).strip())
+        out[sym] = (_money(r.get("marketCap")), sec)
+    return out
+
+
+def nasdaq_facts():
+    """Market value and sector for nearly every listed stock in one free request. Returns {} if Nasdaq refuses."""
+    import requests
+    r = requests.get(NASDAQ_SCREENER, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) BreakoutWatch/3.4", "Accept": "application/json, text/plain, */*",
+                                               "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"}, timeout=60)
+    r.raise_for_status()
+    return parse_nasdaq_facts(r.json())
+
+
+WIKI_DOW = "https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average"
+WIKI_NDX = "https://en.wikipedia.org/wiki/Nasdaq-100"
+
+
+def _wiki_symbols(url, cols=("Symbol", "Ticker")):
+    import requests
+    r = requests.get(url, headers={"User-Agent": UA}, timeout=30)
+    r.raise_for_status()
+    best = set()
+    for t in pd.read_html(io.StringIO(r.text)):
+        for c in cols:
+            if c in t.columns:
+                syms = set(str(x).strip().upper().replace(".", "-") for x in t[c].dropna() if 1 <= len(str(x).strip()) <= 6)
+                if len(syms) > len(best):
+                    best = syms
+    return best
+
+
+def index_members(sp):
+    """{ticker: ['SPX','DJI','NDX']} from the S&P 500 list already loaded plus Wikipedia's Dow 30 and Nasdaq-100 tables.
+
+    Russell 1000 / 2000 membership has no free, reliable list, so it is not tagged.
+    Returns (members, notes).
+    """
+    members, notes = {}, []
+    for t in sp:
+        members.setdefault(t, []).append("SPX")
+    for code, url, lo, hi in (("DJI", WIKI_DOW, 25, 35), ("NDX", WIKI_NDX, 90, 110)):
+        try:
+            syms = _wiki_symbols(url)
+            if lo <= len(syms) <= hi:
+                for t in syms:
+                    members.setdefault(t, []).append(code)
+            else:
+                notes.append("%s list looked wrong (%d names), skipped" % (code, len(syms)))
+        except Exception as ex:
+            notes.append("%s list unavailable (%s)" % (code, type(ex).__name__))
+    return members, notes
+
+
+INDEXES = [("_SPX", "^GSPC", "S&P 500"), ("_DJI", "^DJI", "Dow Jones Industrial Average"), ("_RUT", "^RUT", "Russell 2000"),
+           ("_IXIC", "^IXIC", "Nasdaq Composite"), ("_NDX", "^NDX", "Nasdaq-100")]
+
+
+def index_prices():
+    """Daily history for the main indexes from Yahoo. Returns {site id: (close, volume)} (empty when Yahoo refuses)."""
+    got, _ = download_prices([y for _, y, _ in INDEXES], chunk=10, min_days=130, pause=3)
+    return dict((i, got[y]) for i, y, _ in INDEXES if y in got)

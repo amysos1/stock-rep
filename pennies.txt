@@ -1,0 +1,5 @@
+# Optional: penny-stock or over-the-counter (OTC) tickers to scan, one per line.
+# Every stock listed on Nasdaq, NYSE and NYSE American is already scanned, including those under $5.
+# Most stocks priced under 10 cents trade OTC, and there is no free automatic list of them,
+# so type the tickers you want here (for example from stocksunder1.org). Put a # in front to skip one.
+# Yahoo Finance may not have prices for every OTC ticker; those are skipped.
