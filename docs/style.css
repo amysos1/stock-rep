@@ -99,3 +99,7 @@ th,td{padding:7px 7px}
 .sbar{display:flex;gap:8px;align-items:center;font-size:.86rem}.sbar .nm2{width:170px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sbar .bar{width:auto;flex:1;height:12px;margin:0}
 @media(max-width:560px){.sbar .nm2{width:110px}}
+/* v3.4 */
+.list.cmp li,.list li{padding:4px 4px}.list .grow.small{font-size:.86rem}
+.ixt{cursor:pointer;min-width:150px}.ixt:hover{background:var(--mint)}.ixt .small{display:block}
+@media(max-width:560px){.ixt{flex:1 1 44%}}
