@@ -153,6 +153,7 @@
     soldiers: [[.3, .45, .28, .43], [.42, .6, .4, .58], [.57, .75, .55, .73]], crows: [[.8, .82, .65, .67], [.68, .7, .5, .52], [.53, .55, .35, .37]]
   };
   var CDL = BW.cdl || {};
+  var OSC = BW.osc || {};
   function cdlName(k) { return CDL[k] ? CDL[k][0] : k; }
   function cdlSvg(k, w, hgt) {
     var bars0 = CNS[k] || [], W = w || 110, H = hgt || 70, pad = 6, n = bars0.length || 1, step = (W - 2 * pad) / n;
@@ -823,7 +824,7 @@
   }
 
   // ------------------------------------------------------------ SCREENER
-  var DEF = { kind: '', prange: '', ix: '', pen: '', stg: '', pat: '', sec: '', q: '', liquid: true, ex: '', sp: false, scoreMin: 0, state: '', up: false, rsi: '', tpctMin: '', vr: '', rec: false, outlook: '', pmin: '', pmax: '', hz: '', hzside: '', preset: '', sort: 'score', dir: -1, page: 0 };
+  var DEF = { mo: '', cdf: '', kind: '', prange: '', ix: '', pen: '', stg: '', pat: '', sec: '', q: '', liquid: true, ex: '', sp: false, scoreMin: 0, state: '', up: false, rsi: '', tpctMin: '', vr: '', rec: false, outlook: '', pmin: '', pmax: '', hz: '', hzside: '', preset: '', sort: 'score', dir: -1, page: 0 };
   var F = Object.assign({}, DEF);
   var PRESETS = [
     ['near', 'Near a breakout', { state: 'i', scoreMin: 55 }, function (r) { return r.gap <= 0.03; }, 'Not broken out yet, within 3% of the 20-day high, readiness 55+.'],
@@ -864,6 +865,20 @@
       if (F.stg && r.stg !== F.stg) return false;
       if (F.sec && r.sec !== F.sec) return false;
       if (F.pat) { var pp = patOf(r); if (!pp || pp.key !== F.pat) return false; }
+      if (F.mo) {
+        var mk = r.mo || [];
+        if (F.mo === 'bull2') { if (mk.filter(function (k) { return OSC[k] && OSC[k][2] === 'turn'; }).length < 2) return false; }
+        else if (F.mo === 'bear2') { if (mk.filter(function (k) { return OSC[k] && OSC[k][1] === 'd'; }).length < 2) return false; }
+        else if (F.mo === 'any') { if (!mk.length) return false; }
+        else if (mk.indexOf(F.mo) < 0) return false;
+      }
+      if (F.cdf) {
+        var ck = r.cd || [];
+        if (F.cdf === 'bull') { if (!ck.some(function (k) { return CDL[k] && CDL[k][1] === 'u'; })) return false; }
+        else if (F.cdf === 'bear') { if (!ck.some(function (k) { return CDL[k] && CDL[k][1] === 'd'; })) return false; }
+        else if (F.cdf === 'any') { if (!ck.length) return false; }
+        else if (ck.indexOf(F.cdf) < 0) return false;
+      }
       if (r.score < F.scoreMin) return false;
       if (F.state && r.st !== F.state) return false;
       if (F.up && r.trend !== 20) return false;
@@ -935,6 +950,12 @@
         ctl('Search', q), ctl('Exchange', sel('ex', exOpts)),
         ctl('Setup', sel('stg', [['', 'Any']].concat(Object.keys(STG).map(function (k) { return [k, STG[k][0]]; })))),
         ctl('Chart pattern', sel('pat', [['', 'Any']].concat(PAT_ORDER.map(function (k) { return [k, PAT[k].n]; })))),
+        ctl('Momentum oscillator', sel('mo', [['', 'Any'], ['any', 'Any oscillator signal'], ['bull2', '2 or more buying-turn signals'], ['bear2', '2 or more cooling or overbought signals']]
+          .concat(Object.keys(OSC).filter(function (k) { return OSC[k][2] === 'turn'; }).map(function (k) { return [k, 'Turning up: ' + OSC[k][0]]; }))
+          .concat(Object.keys(OSC).filter(function (k) { return OSC[k][2] === 'zone'; }).map(function (k) { return [k, 'Zone: ' + OSC[k][0]]; }))
+          .concat(Object.keys(OSC).filter(function (k) { return OSC[k][2] === 'cool'; }).map(function (k) { return [k, 'Cooling: ' + OSC[k][0]]; })))),
+        ctl('Candlestick pattern', sel('cdf', [['', 'Any'], ['any', 'Any candlestick today'], ['bull', 'Any bullish candlestick'], ['bear', 'Any bearish candlestick']]
+          .concat(Object.keys(CDL).map(function (k) { return [k, CDL[k][0] + (CDL[k][1] === 'u' ? ' (bullish)' : CDL[k][1] === 'd' ? ' (bearish)' : '')]; })))),
         ctl('Type', sel('kind', [['', 'Stocks and ETFs'], ['stock', 'Stocks only'], ['etf', 'ETFs only (all)'], ['etfplain', 'ETFs, no leveraged or inverse']])),
         ctl('Price range', sel('prange', [['', 'Any'], ['0-1', 'Under $1'], ['1-5', '$1 to $5'], ['5-20', '$5 to $20'], ['20-50', '$20 to $50'], ['50-100', '$50 to $100'], ['100-500', '$100 to $500'], ['500-1000000', 'Over $500']])),
         ctl('Order by', ordSel()),
@@ -1080,6 +1101,12 @@
     if (r.price < 5) tags.appendChild(pillEl('Penny stock: high risk', 'down', 'Priced under $5'));
     pn.appendChild(tags);
     pn.appendChild(h('p', { style: 'margin-top:8px' }, h('a', { href: 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(r.ex === 'Index' ? ({ _SPX: 'SP:SPX', _DJI: 'DJ:DJI', _RUT: 'TVC:RUT', _IXIC: 'NASDAQ:IXIC', _NDX: 'NASDAQ:NDX' }[r.sym] || r.sym) : r.sym), target: '_blank', rel: 'noopener noreferrer', class: 'btn ghost', text: 'Open in TradingView (free)' })));
+    if ((r.mo || []).length) {
+      var ow = h('div', { class: 'stack', style: 'margin-top:8px' });
+      r.mo.forEach(function (k) { var d = OSC[k]; if (d) ow.appendChild(h('div', { class: 'small' }, h('b', { text: d[0] + ' ' }), pillEl(d[1] === 'u' ? 'Bullish lean' : 'Bearish lean', d[1] === 'u' ? 'up' : 'down'), h('div', { class: 'muted', text: d[3] }))); });
+      pn.appendChild(h('h3', { style: 'margin-top:10px', text: 'Momentum oscillator signals today' })); pn.appendChild(ow);
+      pn.appendChild(h('p', { class: 'small muted', text: 'Oscillators measure how fast price is moving. They are calculated from closing prices. Signals that agree are worth more than one alone, and none of them predicts the future.' }));
+    }
     if ((r.cd || []).length) {
       var cw = h('div', { class: 'stack', style: 'margin-top:8px' });
       r.cd.forEach(function (k) { var d = CDL[k] || []; cw.appendChild(h('div', { style: 'display:flex;gap:10px;align-items:center' }, cdlSvg(k, 90, 56), h('div', { class: 'small' }, h('b', { text: cdlName(k) + ' ' }), pillEl(d[1] === 'u' ? 'Bullish' : d[1] === 'd' ? 'Bearish' : 'Either way', d[1] === 'u' ? 'up' : d[1] === 'd' ? 'down' : 'mixed'), h('div', { class: 'muted', text: (d[3] || '') + ' ' + (d[4] || '') })))); });
@@ -1409,7 +1436,7 @@
     var el = h('div', { class: 'stack' }), body = h('div'), seg = h('div', { class: 'chips' });
     function paint() {
       seg.textContent = ''; body.textContent = '';
-      [['log', 'Past top picks'], ['hist', 'History check'], ['bsh', 'Buy low / sell high check'], ['pth', 'Pattern check']].forEach(function (x) { seg.appendChild(h('button', { class: 'chip' + (TK.sec === x[0] ? ' on' : ''), type: 'button', text: x[1], onclick: function () { TK.sec = x[0]; paint(); } })); });
+      [['log', 'Past top picks'], ['hist', 'History check'], ['bsh', 'Buy low / sell high check'], ['pth', 'Pattern check'], ['tgt', 'Target check']].forEach(function (x) { seg.appendChild(h('button', { class: 'chip' + (TK.sec === x[0] ? ' on' : ''), type: 'button', text: x[1], onclick: function () { TK.sec = x[0]; paint(); } })); });
       if (TK.sec === 'log') {
         var log = (BW.log || []);
         if (!log.length) { body.appendChild(h('p', { class: 'notice', text: 'The log starts today. Each daily update saves that day\'s top picks with their price. Later updates show how each one did, using real prices. Come back in a week or two.' })); return; }
@@ -1424,6 +1451,45 @@
         });
         body.appendChild(h('div', { class: 'panel' }, h('h3', { text: 'How our past top picks did' }), h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'Every day the site saves its highest-scoring liquid stocks and their price that day. This table follows them with real prices afterward. ' + (done ? 'Of ' + done + ' picks older than 5 trading days, ' + wins + ' went the way the list said (up for breakout-ready, buy-low and swing, down for sell-high; day-watch rows are not scored because the site cannot see the day). ' : '') + 'Small numbers here mean little; the History check has far more data.' }),
           h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, ['Date', 'List', 'Stock', 'Score', 'Price then', 'Price now', 'Change', 'Best (sell: lowest) since', 'Target', 'Result'].map(function (t) { return h('th', { text: t }); }))), tb))));
+      } else if (TK.sec === 'tgt') {
+        var CT = BW.cal || {}, nm = 20;
+        function trow(name, n, reach, near, up, tg, tone_) {
+          var both = reach != null && near != null ? reach + near : null;
+          return h('tr', null, h('td', { style: 'white-space:nowrap' }, tone_ ? h('b', { text: name }) : h('span', { text: name })), h('td', { class: 'n', text: n != null ? n.toLocaleString('en-US') : '-' }),
+            h('td', { class: 'n', text: reach != null ? pc0(reach) : '-' }), h('td', { class: 'n', text: near != null ? pc0(near) : '-' }),
+            h('td', { class: 'n', text: both != null ? pc0(both) : '-' }), h('td', { class: 'n', text: up != null ? pc0(up) : '-' }), h('td', { class: 'n', text: tg != null ? pct(tg, 1) : '-' }));
+        }
+        function ttable(rowsEl) {
+          return h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, [h('th', { text: 'Group' }), h('th', { class: 'r', text: 'Days seen' }), h('th', { class: 'r', text: 'Reached the target' }), h('th', { class: 'r', text: 'Came close (80%+ of the way)' }), h('th', { class: 'r', text: 'Reached or came close' }), h('th', { class: 'r', text: 'Ended above the price then' }), h('th', { class: 'r', text: 'Typical target distance' })].map(function (x) { return x; }))), h('tbody', null, rowsEl)));
+        }
+        // patterns
+        var PK = CT.pat && CT.pat._keys, prow = [], best = [];
+        if (PK) {
+          Object.keys(PK).filter(function (k) { return PK[k].n >= nm && PAT[k]; }).sort(function (a, b) { return (PK[b].reach + PK[b].near) - (PK[a].reach + PK[a].near); }).forEach(function (k) {
+            var d = PK[k]; prow.push(trow(PAT[k].n + (d.bias === 'u' ? ' (bullish)' : ' (bearish: counts a fall)'), d.n, d.reach, d.near, d.moved, d.tg)); if (d.n >= 40) best.push([PAT[k].n, d.reach + d.near]);
+          });
+        }
+        body.appendChild(h('div', { class: 'panel' }, h('h3', { text: 'Which chart patterns reach their target?' }),
+          h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'For every pattern the finder found on past days of ' + (CT.pat_n || 'many') + ' stocks, the site checked the next 21 trading days: did price reach the pattern\'s own target, come at least 80% of the way, and end higher (or lower, for bearish shapes) than the price on the day the pattern was seen? Sorted by reached-or-close. Patterns seen fewer than ' + nm + ' times are left out because a small count proves nothing.' }),
+          PK && prow.length ? ttable(prow) : h('p', { class: 'notice', text: 'There was not enough past data to build this table this time.' }),
+          best.length ? h('p', { class: 'small', style: 'margin-top:8px', text: 'Best so far among patterns seen 40+ times: ' + best.slice(0, 3).map(function (x) { return x[0] + ' (' + pc0(x[1]) + ' reached or close)'; }).join(', ') + '.' }) : null));
+        // breakout score
+        var brow = [];
+        (CT.buckets || []).forEach(function (b) { if (b.n) brow.push(trow('Breakout score ' + b.name, b.n, b.thit, b.tnear, b.up, b.tpct)); });
+        if (CT.base) brow.push(trow('All stocks not yet above their high', CT.base.n, CT.base.thit, CT.base.tnear, CT.base.up, CT.base.tpct, true));
+        body.appendChild(h('div', { class: 'panel', style: 'margin-top:14px' }, h('h3', { text: 'Do higher breakout scores reach their target more often?' }),
+          h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'The target is the chart\'s measured move (range height added on top of the 20-day high). Each row is past days with that score, measured over the next ' + (CT.target_days || 20) + ' trading days. "Ended above" uses a ' + (CT.horizon || 10) + '-day look.' }),
+          brow.length ? ttable(brow) : h('p', { class: 'notice', text: 'There was not enough past data to build this table this time.' })));
+        // buy-low score
+        var S2 = CT.setup, srow = [];
+        if (S2) {
+          S2.buy.forEach(function (b) { srow.push(trow(b.name, b.n, b.reach, b.near, b.up21 != null ? b.up21 : null, b.tg)); });
+          srow.push(trow('Every day of every stock scanned', S2.all.n, S2.all.reach, S2.all.near, S2.all.up21, S2.all.tg, true));
+        }
+        body.appendChild(h('div', { class: 'panel', style: 'margin-top:14px' }, h('h3', { text: 'Does a higher buy-low score reach the target more often?' }),
+          h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'Same test for the buy-low score, using the chart target above the 20-day high, within 20 trading days. "Ended above" compares the price 21 days later with the price on the day.' }),
+          S2 ? ttable(srow) : h('p', { class: 'notice', text: 'There was not enough past data to build this table this time.' }),
+          h('p', { class: 'notice', style: 'margin-top:10px', text: 'How to read this honestly: a target that is close is reached more often than a far one, so compare the "Typical target distance" column too. A group is only worth trusting if it beats the "every day" or "all stocks" row by a clear margin and has many days behind it. About 2 years of free history is one market mood, and neighbouring days overlap, so treat gaps of a few points as noise.' })));
       } else if (TK.sec === 'bsh' || TK.sec === 'pth') {
         var C = BW.cal || {}, tbx = h('tbody');
         function xr(name, b, bold) { tbx.appendChild(h('tr', null, h('td', { style: 'white-space:nowrap' }, bold ? h('b', { text: name }) : h('span', { text: name })), h('td', { class: 'n', text: b && b.n ? b.n.toLocaleString('en-US') : '0' }), h('td', { class: 'n ' + (b && b.n ? tone(b.f10) : ''), text: b && b.n ? pct(b.f10, 2) : '-' }), h('td', { class: 'n', text: b && b.n ? pc0(b.up10) : '-' }), h('td', { class: 'n ' + (b && b.n ? tone(b.f21) : ''), text: b && b.n ? pct(b.f21, 2) : '-' }), h('td', { class: 'n', text: b && b.n ? pc0(b.up21) : '-' }))); }
