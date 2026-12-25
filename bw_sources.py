@@ -474,7 +474,15 @@ def yahoo_screener_facts(max_pages=45):
     q = yf.EquityQuery("and", [yf.EquityQuery("eq", ["region", "us"]), yf.EquityQuery("gt", ["intradaymarketcap", 0])])
     out = {}
     for page in range(max_pages):
-        r = yf.screen(q, offset=page * 250, size=250, sortField="intradaymarketcap", sortAsc=False)
+        r = None
+        for attempt in range(4):
+            try:
+                r = yf.screen(q, offset=page * 250, size=250, sortField="intradaymarketcap", sortAsc=False)
+                break
+            except Exception:
+                if attempt == 3 and page == 0:
+                    raise
+                time.sleep(3 * (attempt + 1))
         quotes = (r or {}).get("quotes") or []
         if not quotes:
             break
@@ -510,13 +518,11 @@ WIKI_DOW = "https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average"
 WIKI_NDX = "https://en.wikipedia.org/wiki/Nasdaq-100"
 
 
-def _wiki_symbols(url, cols=("symbol", "ticker")):
-    """Ticker symbols from the best-matching table on a Wikipedia page. Tolerates footnote marks and 'NYSE: MMM' style cells."""
-    import requests
-    r = requests.get(url, headers={"User-Agent": UA}, timeout=30)
-    r.raise_for_status()
-    best = set()
-    for t in pd.read_html(io.StringIO(r.text)):
+def _symbols_from_html(text, cols=("symbol", "ticker")):
+    """(best set of tickers, number of tables seen) from the tables in one HTML page."""
+    best, n = set(), 0
+    for t in pd.read_html(io.StringIO(text)):
+        n += 1
         names = [" ".join(map(str, c)) if isinstance(c, tuple) else str(c) for c in t.columns]
         for idx, nm in enumerate(names):
             if any(k in nm.lower() for k in cols):
@@ -527,7 +533,28 @@ def _wiki_symbols(url, cols=("symbol", "ticker")):
                         syms.add(s)
                 if len(syms) > len(best):
                     best = syms
-    return best
+    return best, n
+
+
+def _wiki_symbols(url, cols=("symbol", "ticker"), want=(1, 10 ** 6)):
+    """Ticker symbols from the best-matching table on a Wikipedia page. Tries the normal page, then Wikipedia's REST copy.
+
+    Returns (symbols, diagnostic text).
+    """
+    import requests
+    diag = []
+    title = url.rsplit("/", 1)[-1]
+    for u in (url, "https://en.wikipedia.org/api/rest_v1/page/html/" + title):
+        try:
+            r = requests.get(u, headers={"User-Agent": UA, "Accept": "text/html"}, timeout=30)
+            r.raise_for_status()
+            best, n = _symbols_from_html(r.text, cols)
+            diag.append("%s: %d bytes, %d tables, %d symbols" % ("page" if u == url else "REST", len(r.text), n, len(best)))
+            if want[0] <= len(best) <= want[1]:
+                return best, "; ".join(diag)
+        except Exception as ex:
+            diag.append("%s: %s" % ("page" if u == url else "REST", type(ex).__name__))
+    return set(), "; ".join(diag)
 
 
 def index_members(sp):
@@ -541,12 +568,12 @@ def index_members(sp):
         members.setdefault(t, []).append("SPX")
     for code, url, lo, hi in (("DJI", WIKI_DOW, 25, 35), ("NDX", WIKI_NDX, 90, 110)):
         try:
-            syms = _wiki_symbols(url)
+            syms, diag = _wiki_symbols(url, want=(lo, hi))
             if lo <= len(syms) <= hi:
                 for t in syms:
                     members.setdefault(t, []).append(code)
             else:
-                notes.append("%s list looked wrong (%d names), skipped" % (code, len(syms)))
+                notes.append("%s list not found on Wikipedia (%s)" % (code, diag))
         except Exception as ex:
             notes.append("%s list unavailable (%s)" % (code, type(ex).__name__))
     return members, notes

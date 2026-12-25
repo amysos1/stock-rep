@@ -1,4 +1,4 @@
-# Breakout Watch, version 3.5.2
+# Breakout Watch, version 3.5.3
 
 A free stock study site. Real prices only. It scans every common stock listed on a US exchange,
 scores each one for breakout readiness, draws charts, explains every line, and reads several
@@ -14,7 +14,7 @@ finance sites' public headlines for stock recommendations.
 3. Commit the upload (it replaces the old files with the same names).
 4. Go to **Actions > Update site > Run workflow**. This first run takes longer than before
    (about 50 to 110 minutes now that ETFs are scanned too, because it also looks up news and company sizes stock by stock; the 180-minute limit in update-site.yml is enough) because it loads prices for thousands of stocks.
-5. When the run has a green check, reload your site. The version number (v3.5.2) is shown at the
+5. When the run has a green check, reload your site. The version number (v3.5.3) is shown at the
    top of every page and in the footer.
 
 Optional: `update-site.yml` in this folder adds a 3-hour time limit and the feeds file. Your current

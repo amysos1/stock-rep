@@ -242,6 +242,10 @@ def run(args):
         stocks, sp, universe_note = bs.get_universe()
         for t in read_extras(args.watchlist):
             stocks.setdefault(t, (t, "Other"))
+        if getattr(args, "no_etfs", False):
+            for t in list(bs.ETF_SET):
+                stocks.pop(t, None)
+            print("ETFs skipped (--no-etfs)")
         pennies = read_extras(getattr(args, "pennies", "pennies.txt"))
         for t in pennies:
             stocks.setdefault(t, (t, "OTC"))
@@ -523,6 +527,7 @@ def main():
     ap = argparse.ArgumentParser(description="Free stock study site with real data, found automatically.")
     ap.add_argument("--site", default="docs", help="folder to write the website into")
     ap.add_argument("--watchlist", default="watchlist.txt", help="optional extra tickers to always include")
+    ap.add_argument("--no-etfs", action="store_true", help="do not scan ETFs (makes the update much faster)")
     ap.add_argument("--pennies", default="pennies.txt", help="optional list of penny-stock / OTC tickers to scan")
     ap.add_argument("--feeds", default="feeds.txt", help="websites to read recommendations from")
     ap.add_argument("--demo", action="store_true", help="practice data for previewing the design only")
