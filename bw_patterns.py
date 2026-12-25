@@ -628,7 +628,7 @@ def history_sample(series_list, step=5, back=300, hor=(10, 21)):
 
     Returns {group: dict(n, f10, f21, up10, up21)} where group is 'none', 'stair', or bias+state ('uf', 'uc', 'df', 'dc', 'ef').
     """
-    rows = []
+    rows, bykey = [], {}
     h1, h2 = hor
     for c in series_list:
         c = np.asarray(c, float)
@@ -638,7 +638,21 @@ def history_sample(series_list, step=5, back=300, hor=(10, 21)):
             top = ps[0] if ps else None
             g = "none" if not top else "stair" if top["key"].startswith("stair") else top["bias"] + top["state"]
             rows.append((g, c[t + h1] / c[t] - 1, c[t + h2] / c[t] - 1))
+            if top and top.get("tgt") is not None and top["bias"] in ("u", "d"):
+                fut = c[t + 1:t + h2 + 1]
+                lo_ = c[t]
+                if top["bias"] == "u" and top["tgt"] > lo_ * 1.005:
+                    fr_ = (fut.max() - lo_) / (top["tgt"] - lo_)
+                    bykey.setdefault(top["key"], []).append(("u", fr_, c[t + h2] / lo_ - 1, top["tgt"] / lo_ - 1))
+                elif top["bias"] == "d" and top["tgt"] < lo_ * 0.995:
+                    fr_ = (lo_ - fut.min()) / (lo_ - top["tgt"])
+                    bykey.setdefault(top["key"], []).append(("d", fr_, c[t + h2] / lo_ - 1, top["tgt"] / lo_ - 1))
     out = {}
+    out["_keys"] = {}
+    for k, v in bykey.items():
+        a = np.array([x[1:] for x in v], float)
+        out["_keys"][k] = dict(n=int(len(a)), bias=v[0][0], reach=float((a[:, 0] >= 1).mean()), near=float(((a[:, 0] >= 0.8) & (a[:, 0] < 1)).mean()),
+                               moved=float((a[:, 1] > 0).mean() if v[0][0] == "u" else (a[:, 1] < 0).mean()), tg=float(np.median(np.abs(a[:, 2]))))
     for g in sorted(set(r[0] for r in rows)):
         a = np.array([(r[1], r[2]) for r in rows if r[0] == g])
         out[g] = dict(n=int(len(a)), f10=float(a[:, 0].mean()), f21=float(a[:, 1].mean()), up10=float((a[:, 0] > 0).mean()), up21=float((a[:, 1] > 0).mean()))

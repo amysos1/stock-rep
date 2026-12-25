@@ -39,7 +39,7 @@ import bw_site
 
 COLS = ["sym", "name", "ex", "sp", "sec", "price", "d1", "d5", "d20", "score", "out", "st", "gap", "hi", "lo", "tgt", "tpct",
         "swing", "rsi", "vr5", "rank", "trend", "hist", "p", "o", "dv", "h52", "l52", "liq", "hz", "d252", "d480",
-        "bs", "ss", "stg", "pos", "rr", "e20", "r60", "tr", "pat", "cd", "sw", "dy", "ix", "etf"]
+        "bs", "ss", "stg", "pos", "rr", "e20", "r60", "tr", "pat", "cd", "sw", "dy", "ix", "etf", "mo"]
 MAX_CHARTS = 500
 MAX_LOOKUPS = 480
 LOOKUP_MINUTES = 30        # stop the Yahoo lookups after this long so a run never drags on
@@ -190,7 +190,7 @@ def build_row(sym, close, vol, stocks, sp):
            num(sn["bs"], 1), num(sn["ss"], 1), sn["stg"], num(sn["pos"], 3), num(sn["rr"], 2), num(sn["e20"], 3), num(sn["r60"], 3), sn["tired"],
            bp.compact(pat, 2 if float(c.iloc[-1]) >= 10 else 4), cds,
            None if not sw else [num(sw["score"], 1), num(sw["stop"], 2), num(sw["tgt"], 2), num(sw["rr"], 1), sw["why"]],
-           None if not dy else [num(dy["score"], 1), dy["lean"], num(dy["mv"], 4), num(dy["rv"], 2), num(dy["adm"], 4), dy["why"]], [], 0]
+           None if not dy else [num(dy["score"], 1), dy["lean"], num(dy["mv"], 4), num(dy["rv"], 2), num(dy["adm"], 4), dy["why"]], [], 0, bt.oscillators(c.to_numpy()[-120:])]
     return row, fr, (lv, sig, sf)
 
 
@@ -504,7 +504,7 @@ def run(args):
     meta = dict(version=bc.VERSION, updated=updated, demo=bool(args.demo), universe_note=universe_note, scanned=len(rows), universe_n=len(stocks),
                 skipped=len(set(failed)), messages=bw_site.MESSAGES, asof=day, patterns_found=pat_n)
     rows.sort(key=lambda r: -r[ci["score"]])
-    bw_site.write_assets(args.site, meta, COLS, rows, arts, feeds_status, cal, analyst, shown, charts, caps, moves, extra=dict(ix=ixrows, ixnotes=ixnotes, cdl=bt.CANDLES))
+    bw_site.write_assets(args.site, meta, COLS, rows, arts, feeds_status, cal, analyst, shown, charts, caps, moves, extra=dict(ix=ixrows, ixnotes=ixnotes, cdl=bt.CANDLES, osc=bt.OSC))
     if not args.demo:
         with open(log_path, "w", encoding="utf-8") as f:
             json.dump(log, f, separators=(",", ":"), default=float)

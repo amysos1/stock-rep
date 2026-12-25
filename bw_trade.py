@@ -212,3 +212,87 @@ def trade_ideas(c, v, fr, pat, cds, liquid, dv):
         if dp >= DAY_SHOW and rv >= 1.2:
             out["day"] = dict(score=min(100.0, dp), lean=lean, why=dw, mv=mv, rv=rv, adm=adm)
     return out
+
+
+# ------------------------------------------------------------------ momentum oscillators
+# key -> (name, bias, group, plain-English meaning). Computed from closing prices only.
+OSC = {
+    "rsi_x": ("RSI climbing out of oversold", "u", "turn", "RSI fell under 30 in the last 5 days and has now moved back above it. Sellers may be running out of steam."),
+    "rsi_50": ("RSI crossed above 50", "u", "turn", "RSI moved above 50 in the last 3 days. Recent gains now outweigh recent losses."),
+    "macd_up": ("MACD turned up", "u", "turn", "The MACD histogram turned positive in the last 3 days: the fast average moved above the slow one's signal line."),
+    "macd_z": ("MACD line crossed above zero", "u", "turn", "The MACD line itself moved above zero in the last 3 days, which means the 12-day average is now above the 26-day average."),
+    "st_up": ("Stochastic turned up from low", "u", "turn", "The fast stochastic line crossed above its 3-day average while still under 50. It compares today's close to the 14-day range."),
+    "cci_up": ("CCI climbing out of oversold", "u", "turn", "CCI was below -100 and has crossed back above it in the last 3 days."),
+    "roc_up": ("Rate of change speeding up", "u", "turn", "The 12-day price change is positive and larger than it was 5 days ago."),
+    "rsi_os": ("RSI oversold (under 30)", "u", "zone", "RSI is under 30. Price fell fast and can bounce, or keep falling."),
+    "st_os": ("Stochastic oversold (under 20)", "u", "zone", "Price is near the bottom of its 14-day range."),
+    "cci_os": ("CCI oversold (under -100)", "u", "zone", "Price is far below its 20-day average, measured in typical-move units."),
+    "rsi_ob": ("RSI overbought (over 70)", "d", "zone", "RSI is over 70. Price rose fast and can pause, or keep running."),
+    "st_ob": ("Stochastic overbought (over 80)", "d", "zone", "Price is near the top of its 14-day range."),
+    "cci_ob": ("CCI overbought (over 100)", "d", "zone", "Price is far above its 20-day average, measured in typical-move units."),
+    "macd_dn": ("MACD turned down", "d", "cool", "The MACD histogram turned negative in the last 3 days: upward momentum is fading."),
+    "st_dn": ("Stochastic turned down from high", "d", "cool", "The fast stochastic line crossed below its 3-day average while above 50."),
+    "roc_dn": ("Rate of change slowing", "d", "cool", "The 12-day price change is negative and lower than it was 5 days ago."),
+}
+
+
+def oscillators(c):
+    """Keys of the momentum oscillator signals active on the latest day. c: closing prices (Series)."""
+    import pandas as pd
+    c = pd.Series(np.asarray(c, float))
+    if len(c) < 60:
+        return []
+    out = []
+    d = c.diff()
+    up = d.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
+    dn = (-d.clip(upper=0)).ewm(alpha=1 / 14, adjust=False).mean()
+    rsi = 100 - 100 / (1 + up / dn.replace(0, np.nan))
+    ema = lambda s, n: s.ewm(span=n, adjust=False).mean()
+    macd = ema(c, 12) - ema(c, 26)
+    hist = macd - ema(macd, 9)
+    lo, hi = c.rolling(14).min(), c.rolling(14).max()
+    k = 100 * (c - lo) / (hi - lo).replace(0, np.nan)
+    dd = k.rolling(3).mean()
+    tp = c
+    cci = (tp - tp.rolling(20).mean()) / (0.015 * tp.rolling(20).apply(lambda x: np.abs(x - x.mean()).mean(), raw=True))
+    roc = c / c.shift(12) - 1
+    r, k0, d0, cc, rc = rsi.iloc[-1], k.iloc[-1], dd.iloc[-1], cci.iloc[-1], roc.iloc[-1]
+    if r != r:
+        return []
+    if rsi.iloc[-6:-1].min() < 30 <= r:
+        out.append("rsi_x")
+    if r > 50 and rsi.iloc[-4:-1].min() <= 50:
+        out.append("rsi_50")
+    h3 = hist.iloc[-4:]
+    if h3.iloc[-1] > 0 and h3.iloc[:-1].min() <= 0:
+        out.append("macd_up")
+    if h3.iloc[-1] < 0 and h3.iloc[:-1].max() >= 0:
+        out.append("macd_dn")
+    if macd.iloc[-1] > 0 and macd.iloc[-4:-1].min() <= 0:
+        out.append("macd_z")
+    if k0 == k0 and d0 == d0:
+        if k0 < 50 and k.iloc[-1] > dd.iloc[-1] and (k.iloc[-3:-1] <= dd.iloc[-3:-1]).any():
+            out.append("st_up")
+        if k0 > 50 and k.iloc[-1] < dd.iloc[-1] and (k.iloc[-3:-1] >= dd.iloc[-3:-1]).any():
+            out.append("st_dn")
+        if k0 < 20:
+            out.append("st_os")
+        if k0 > 80:
+            out.append("st_ob")
+    if cc == cc:
+        if cci.iloc[-4:-1].min() < -100 <= cc:
+            out.append("cci_up")
+        if cc < -100:
+            out.append("cci_os")
+        if cc > 100:
+            out.append("cci_ob")
+    if r < 30:
+        out.append("rsi_os")
+    if r > 70:
+        out.append("rsi_ob")
+    if rc == rc and roc.iloc[-6] == roc.iloc[-6]:
+        if rc > 0 and rc > roc.iloc[-6]:
+            out.append("roc_up")
+        if rc < 0 and rc < roc.iloc[-6]:
+            out.append("roc_dn")
+    return out

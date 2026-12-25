@@ -19,7 +19,7 @@ what actually happened after each kind of signal.
 import numpy as np
 import pandas as pd
 
-VERSION = "3.5.5"
+VERSION = "3.6.0"
 LIQ_PRICE = 5.0           # "liquid" = price at least this...
 LIQ_DOLLAR_VOL = 2_000_000  # ...and average daily dollars traded at least this
 TARGET_DAYS = 20          # how long a target is given to be reached
@@ -432,11 +432,14 @@ def history_frame(frame, horizon=HORIZON):
     fwd = c.shift(-horizon) / c - 1
     target = frame["hi"] + (frame["hi"] - frame["lo"])
     thit = (fmax_t >= target).where(fmax_t.notna() & target.notna())
+    frac = (fmax_t - c) / (target - c)
+    tnear = ((frac >= NEAR_FRAC) & (fmax_t < target)).where(fmax_t.notna() & target.notna())
     out = pd.DataFrame(dict(score=frame["score"], outlook=frame["outlook"], pre=frame["gap"] >= 0,
-                            event=fmax > frame["hi"], fwd=fwd, thit=thit, tpct=target / c - 1))
+                            event=fmax > frame["hi"], fwd=fwd, thit=thit, tnear=tnear, tpct=target / c - 1))
     return out.dropna(subset=["score", "fwd"]).assign(fmax_ok=lambda d: d.index.isin(fmax.dropna().index))
 
 
+NEAR_FRAC = 0.8     # "came close" = got at least 80% of the way from the entry price to the target
 BUCKETS = [("0 to 39", 0, 40), ("40 to 59", 40, 60), ("60 to 74", 60, 75), ("75 to 100", 75, 101)]
 
 
@@ -451,7 +454,9 @@ def calibration(frames):
         return None
     def tstats(g):
         t = g["thit"].dropna()
-        return dict(thit=(float(t.astype(float).mean()) if len(t) >= 30 else None), tpct=float(g["tpct"].median()))
+        nr = g["tnear"].dropna()
+        return dict(thit=(float(t.astype(float).mean()) if len(t) >= 30 else None), tpct=float(g["tpct"].median()),
+                    tnear=(float(nr.astype(float).mean()) if len(nr) >= 30 else None))
 
     base = dict(n=int(len(pre)), event=float(pre["event"].mean()), **tstats(pre), mean=float(pre["fwd"].mean()),
                 median=float(pre["fwd"].median()), up=float((pre["fwd"] > 0).mean()))
@@ -620,7 +625,11 @@ def setup_now(fr, sf, pat=None, rsi_now=None):
 def setup_history(fr, sf):
     """Per past day: buy-low score, sell-high score (without chart shapes) and the move that followed (10 and 21 trading days)."""
     c = fr["close"]
-    return pd.DataFrame(dict(bs=sf["bs"], ss=sf["ss"], f10=c.shift(-10) / c - 1, f21=c.shift(-21) / c - 1)).astype("float32")
+    mx = c[::-1].rolling(TARGET_DAYS, min_periods=TARGET_DAYS).max()[::-1].shift(-1)
+    mn = c[::-1].rolling(TARGET_DAYS, min_periods=TARGET_DAYS).min()[::-1].shift(-1)
+    target = fr["hi"] + (fr["hi"] - fr["lo"])
+    return pd.DataFrame(dict(bs=sf["bs"], ss=sf["ss"], f10=c.shift(-10) / c - 1, f21=c.shift(-21) / c - 1,
+                             mx=mx / c - 1, mn=mn / c - 1, tg=target / c - 1)).astype("float32")
 
 
 def setup_calibration(frames):
@@ -634,8 +643,14 @@ def setup_calibration(frames):
         return None
 
     def stats(g):
-        return dict(n=int(len(g)), f10=float(g["f10"].mean()) if len(g) else None, f21=float(g["f21"].mean()) if len(g) else None,
-                    up10=float((g["f10"] > 0).mean()) if len(g) else None, up21=float((g["f21"] > 0).mean()) if len(g) else None)
+        d = dict(n=int(len(g)), f10=float(g["f10"].mean()) if len(g) else None, f21=float(g["f21"].mean()) if len(g) else None,
+                 up10=float((g["f10"] > 0).mean()) if len(g) else None, up21=float((g["f21"] > 0).mean()) if len(g) else None)
+        t = g[(g["tg"] > 0.005) & g["mx"].notna()]
+        if len(t) >= 30:
+            fr_ = t["mx"] / t["tg"]
+            d.update(reach=float((fr_ >= 1).mean()), near=float(((fr_ >= NEAR_FRAC) & (fr_ < 1)).mean()), tg=float(t["tg"].median()),
+                     up=float((g["f21"] > 0).mean()))
+        return d
     b, s = df[df["bs"].notna()], df[df["ss"].notna()]
     return dict(all=stats(df),
                 buy=[dict(name="Buy-low score 60 or more", **stats(b[b["bs"] >= 60])), dict(name="Buy-low score 40 to 59", **stats(b[(b["bs"] >= 40) & (b["bs"] < 60)])),
