@@ -1490,6 +1490,29 @@
           h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'Same test for the buy-low score, using the chart target above the 20-day high, within 20 trading days. "Ended above" compares the price 21 days later with the price on the day.' }),
           S2 ? ttable(srow) : h('p', { class: 'notice', text: 'There was not enough past data to build this table this time.' }),
           h('p', { class: 'notice', style: 'margin-top:10px', text: 'How to read this honestly: a target that is close is reached more often than a far one, so compare the "Typical target distance" column too. A group is only worth trusting if it beats the "every day" or "all stocks" row by a clear margin and has many days behind it. About 2 years of free history is one market mood, and neighbouring days overlap, so treat gaps of a few points as noise.' })));
+        // after the breakout
+        var FW = CT.follow;
+        body.appendChild(h('div', { class: 'panel', style: 'margin-top:14px' }, h('h3', { text: 'After the breakout: what shows a stock is on its way to the target?' }),
+          h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'The site found every past day when a stock first closed above its 20-day high' + (FW && FW.n ? ' (' + FW.n.toLocaleString('en-US') + ' times)' : '') + ' and checked the next 20 trading days against the chart target. The groups show which things true on that day went with more follow-through. The "still above the level 3 days later" row is the one signal you can check yourself after the breakout: it is counted from day 3, so it only includes the part of the move still ahead.' }),
+          FW ? ttable(FW.groups.map(function (g) { return trow(g.name, g.n, g.reach, g.near, g.up, g.tg, g.bold); })) : h('p', { class: 'notice', text: 'There was not enough past data to build this table this time.' }),
+          h('p', { class: 'notice', style: 'margin-top:10px', text: 'The site already marks stocks that are above the level and not stretched as "Holding above the breakout" on the Setup column. Use this table to see whether volume, trend and the 3-day hold are worth waiting for before you act.' })));
+        // oscillators and candlesticks
+        var SG = CT.sig;
+        function sigRows(grp, names) {
+          var rowsx = [], G = SG && SG[grp] || {};
+          Object.keys(G).filter(function (k) { return G[k].n >= nm && names[k]; }).sort(function (a, b) { return (G[b].reach + G[b].near) - (G[a].reach + G[a].near); }).forEach(function (k) {
+            var d = G[k]; rowsx.push(trow(names[k][0] + (names[k][1] === 'e' ? ' (either way: counts a rise)' : d.bias === 'u' ? ' (bullish)' : ' (bearish: counts a fall)'), d.n, d.reach, d.near, d.moved, d.tg));
+          });
+          if (rowsx.length && SG.all_u) { rowsx.push(trow('Every day (target above)', SG.all_u.n, SG.all_u.reach, SG.all_u.near, SG.all_u.moved, SG.all_u.tg, true)); }
+          if (rowsx.length && SG.all_d) { rowsx.push(trow('Every day (target below)', SG.all_d.n, SG.all_d.reach, SG.all_d.near, SG.all_d.moved, SG.all_d.tg, true)); }
+          return rowsx;
+        }
+        [['osc', 'Which momentum oscillator signals reach a target?', OSC, 'oscillator'], ['cdl', 'Which candlestick patterns reach a target?', CDL, 'candlestick']].forEach(function (x) {
+          var rx = sigRows(x[0], x[2]);
+          body.appendChild(h('div', { class: 'panel', style: 'margin-top:14px' }, h('h3', { text: x[1] }),
+            h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'These ' + x[3] + ' signals have no target of their own, so the site uses the same measured move as the breakout score: one recent range height above the 20-day high (below the 20-day low for bearish signals). It checks the next 21 trading days on past days of ' + (CT.pat_n || 'many') + ' stocks. Signals seen fewer than ' + nm + ' times are left out. Compare each row with the "Every day" rows.' }),
+            rx.length ? ttable(rx) : h('p', { class: 'notice', text: 'There was not enough past data to build this table this time.' })));
+        });
       } else if (TK.sec === 'bsh' || TK.sec === 'pth') {
         var C = BW.cal || {}, tbx = h('tbody');
         function xr(name, b, bold) { tbx.appendChild(h('tr', null, h('td', { style: 'white-space:nowrap' }, bold ? h('b', { text: name }) : h('span', { text: name })), h('td', { class: 'n', text: b && b.n ? b.n.toLocaleString('en-US') : '0' }), h('td', { class: 'n ' + (b && b.n ? tone(b.f10) : ''), text: b && b.n ? pct(b.f10, 2) : '-' }), h('td', { class: 'n', text: b && b.n ? pc0(b.up10) : '-' }), h('td', { class: 'n ' + (b && b.n ? tone(b.f21) : ''), text: b && b.n ? pct(b.f21, 2) : '-' }), h('td', { class: 'n', text: b && b.n ? pc0(b.up21) : '-' }))); }

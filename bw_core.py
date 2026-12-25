@@ -19,7 +19,7 @@ what actually happened after each kind of signal.
 import numpy as np
 import pandas as pd
 
-VERSION = "3.6.0"
+VERSION = "3.6.1"
 LIQ_PRICE = 5.0           # "liquid" = price at least this...
 LIQ_DOLLAR_VOL = 2_000_000  # ...and average daily dollars traded at least this
 TARGET_DAYS = 20          # how long a target is given to be reached
@@ -657,3 +657,61 @@ def setup_calibration(frames):
                      dict(name="Buy-low score under 40", **stats(b[b["bs"] < 40])), dict(name="Any day that qualified", **stats(b))],
                 sell=[dict(name="Sell-high score 50 or more", **stats(s[s["ss"] >= 50])), dict(name="Sell-high score 30 to 49", **stats(s[(s["ss"] >= 30) & (s["ss"] < 50)])),
                       dict(name="Sell-high score under 30", **stats(s[s["ss"] < 30])), dict(name="Any day that qualified", **stats(s))])
+
+
+def breakout_history(fr):
+    """Past days when a stock first closed above its 20-day high, with what was true that day and what followed.
+
+    Columns: vol, rsi_ok, macd, trend, tight (not stretched), held (still above the level 3 days later), then outcomes
+    measured from the breakout day (reach, near, up) and from day 3 (reach3, near3, up3, only where it held).
+    """
+    c = fr["close"].to_numpy(float)
+    hi, lo = fr["hi"].to_numpy(float), fr["lo"].to_numpy(float)
+    gap = fr["gap"].to_numpy(float)
+    n = len(c)
+    rows = []
+    for t in range(60, n - TARGET_DAYS - 1):
+        if not (gap[t] < 0 and gap[t - 1] >= 0) or not (hi[t] == hi[t] and hi[t] > lo[t]):
+            continue
+        tgt = hi[t] + (hi[t] - lo[t])
+        if tgt <= c[t] * 1.005:
+            continue
+        fut = c[t + 1:t + TARGET_DAYS + 1]
+        frac = (fut.max() - c[t]) / (tgt - c[t])
+        held = bool((c[t + 1:t + 4] > hi[t]).all())
+        r3 = n3 = u3 = None
+        if held and tgt > c[t + 3] * 1.005:
+            f3 = c[t + 4:t + TARGET_DAYS + 1]
+            fr3 = (f3.max() - c[t + 3]) / (tgt - c[t + 3])
+            r3, n3, u3 = float(fr3 >= 1), float(NEAR_FRAC <= fr3 < 1), float(c[t + TARGET_DAYS] > c[t + 3])
+        row = fr.iloc[t]
+        rows.append(dict(vol=bool(row["vr5"] >= 1.2) if row["vr5"] == row["vr5"] else None, rsi_ok=bool(50 <= row["rsi"] <= 70), macd=bool(row["hist"] > 0),
+                         trend=bool(row["p_trend"] >= 20), tight=bool(c[t] / hi[t] - 1 < 0.03), held=held,
+                         reach=float(frac >= 1), near=float(NEAR_FRAC <= frac < 1), up=float(c[t + TARGET_DAYS] > c[t]), tg=float(tgt / c[t] - 1),
+                         reach3=r3, near3=n3, up3=u3, tg3=(float(tgt / c[t + 3] - 1) if held else None)))
+    return pd.DataFrame(rows)
+
+
+def breakout_calibration(frames):
+    frames = [f for f in frames if f is not None and len(f)]
+    if not frames:
+        return None
+    d = pd.concat(frames, ignore_index=True)
+    if len(d) < 200:
+        return None
+
+    def st(g, sfx=""):
+        g = g[g["reach" + sfx].notna()]
+        if len(g) < 20:
+            return dict(n=int(len(g)))
+        return dict(n=int(len(g)), reach=float(g["reach" + sfx].mean()), near=float(g["near" + sfx].mean()), up=float(g["up" + sfx].mean()), tg=float(g["tg" + sfx].median()))
+    out = [dict(name="Every fresh breakout (first close above the 20-day high)", **st(d), bold=True)]
+    for col, yes, no in (("vol", "Volume 1.2x normal or more that day", "Volume under 1.2x normal"), ("rsi_ok", "RSI between 50 and 70", "RSI outside 50 to 70"),
+                         ("macd", "MACD positive", "MACD not positive"), ("trend", "Already in an uptrend", "Not in an uptrend"),
+                         ("tight", "Closed less than 3% above the level", "Closed 3% or more above the level")):
+        g = d[d[col].notna()]
+        out.append(dict(name=yes, **st(g[g[col] == True])))
+        out.append(dict(name=no, **st(g[g[col] == False])))
+    out.append(dict(name="Still above the level 3 days later (counted from day 3)", **st(d[d["held"] == True], "3"), bold=True))
+    out.append(dict(name="Fell back under the level within 3 days (counted from the breakout day)", **st(d[d["held"] == False])))
+    return dict(groups=out, n=int(len(d)))

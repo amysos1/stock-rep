@@ -296,3 +296,60 @@ def oscillators(c):
         if rc < 0 and rc < roc.iloc[-6]:
             out.append("roc_dn")
     return out
+
+
+def signal_history(items, step=5, back=300, hor=21):
+    """Run the oscillator and candlestick checks on past days and see how often price reached a target afterwards.
+
+    items: list of (closes ndarray, ohl dict of full-length o/h/l arrays or None). The target is the 'measured move':
+    one recent-range height (20-day high minus 20-day low) above the 20-day high or today's price, whichever is higher
+    (below, for bearish signals). Returns dict(osc, cdl, all_u, all_d) of {n, reach, near, moved, tg}.
+    """
+    rec = {"osc": {}, "cdl": {}}
+    allu, alld = [], []
+    for c, ohl in items:
+        c = np.asarray(c, float)
+        n = len(c)
+        for t in range(max(60, n - back), n - hor - 1, step):
+            w = c[t - 20:t]
+            hi, lo = w.max(), w.min()
+            if hi <= lo:
+                continue
+            fut = c[t + 1:t + hor + 1]
+            c0 = c[t]
+            up_t, dn_t = max(hi, c0) + (hi - lo), min(lo, c0) - (hi - lo)
+            fu = (fut.max() - c0) / (up_t - c0) if up_t > c0 * 1.005 else None
+            fd = (c0 - fut.min()) / (c0 - dn_t) if dn_t < c0 * 0.995 and dn_t > 0 else None
+            end = c[t + hor] / c0 - 1
+            if fu is not None:
+                allu.append((fu, end, up_t / c0 - 1))
+            if fd is not None:
+                alld.append((fd, end, dn_t / c0 - 1))
+            keys = [("osc", k) for k in oscillators(c[:t + 1][-120:])]
+            if ohl is not None:
+                L = len(ohl["o"])
+                s = t + 1 - (n - L)
+                if s >= 22:
+                    keys += [("cdl", k) for k in candles(ohl["o"][s - 22:s], ohl["h"][s - 22:s], ohl["l"][s - 22:s], c[t - 21:t + 1])]
+            for grp, k in keys:
+                bias = (OSC[k][1] if grp == "osc" else CANDLES[k][1]) if (k in OSC or k in CANDLES) else "e"
+                if bias == "e":
+                    bias = "u"
+                m = fu if bias == "u" else fd
+                if m is None:
+                    continue
+                rec[grp].setdefault(k, []).append((bias, m, end, (up_t / c0 - 1) if bias == "u" else (dn_t / c0 - 1)))
+
+    def summ(v, bias):
+        a = np.array([x[-3:] for x in v], float)
+        return dict(n=int(len(a)), bias=bias, reach=float((a[:, 0] >= 1).mean()), near=float(((a[:, 0] >= 0.8) & (a[:, 0] < 1)).mean()),
+                    moved=float((a[:, 1] > 0).mean() if bias == "u" else (a[:, 1] < 0).mean()), tg=float(np.median(np.abs(a[:, 2]))))
+    out = {"osc": {}, "cdl": {}}
+    for grp in ("osc", "cdl"):
+        for k, v in rec[grp].items():
+            out[grp][k] = summ(v, v[0][0])
+    if allu:
+        out["all_u"] = summ([("u",) + x for x in allu], "u")
+    if alld:
+        out["all_d"] = summ([("d",) + x for x in alld], "d")
+    return out

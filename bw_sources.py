@@ -216,6 +216,7 @@ def download_prices(tickers, period="2y", chunk=100, retries=2, min_days=130, pa
                 try:   # last 12 days of open, high, low (for candlestick shapes); adjusted like the close
                     if all(k in df for k in ("Open", "High", "Low")):
                         cl.attrs["ohl"] = dict(o=df["Open"].to_numpy(dtype=float)[-12:], h=df["High"].to_numpy(dtype=float)[-12:], l=df["Low"].to_numpy(dtype=float)[-12:])
+                        cl.attrs["ohl_full"] = dict(o=df["Open"].to_numpy(dtype="float32"), h=df["High"].to_numpy(dtype="float32"), l=df["Low"].to_numpy(dtype="float32"))
                 except Exception:
                     pass
                 out[t] = (cl, pd.Series(vol, index=idx))

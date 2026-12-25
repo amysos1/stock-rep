@@ -131,6 +131,7 @@ def demo_world(n=320):
         co = np.asarray(cs.to_numpy(), float)
         o_ = np.r_[co[0], co[:-1]] * (1 + rng.normal(0, 0.004, len(co)))
         cs.attrs["ohl"] = dict(o=o_[-12:], h=(np.maximum(o_, co) * (1 + np.abs(rng.normal(0, 0.006, len(co)))))[-12:], l=(np.minimum(o_, co) * (1 - np.abs(rng.normal(0, 0.006, len(co)))))[-12:])
+        cs.attrs["ohl_full"] = dict(o=o_, h=np.maximum(o_, co) * 1.004, l=np.minimum(o_, co) * 0.996)
         prices[sym] = (cs, pd.Series(vol[-m:], index=idx[-m:]))
         stocks[sym] = ("Practice Company %s" % sym[2:], exch[k % 4])
     syms = list(stocks)
@@ -263,7 +264,7 @@ def run(args):
         sys.exit("No real prices could be loaded, so the site was not changed.")
 
     ci = dict((k, i) for i, k in enumerate(COLS))
-    rows, hist, hzhist, shist = [], [], [], []
+    rows, hist, hzhist, shist, bhist = [], [], [], [], []
     for sym, (close, vol) in prices.items():
         try:
             row, fr, extra = build_row(sym, close, vol, stocks, sp)
@@ -279,6 +280,7 @@ def run(args):
             hist.append(bc.history_frame(fr))
             hzhist.append(bc.horizon_history(fr, extra[1]))
             shist.append(bc.setup_history(fr, extra[2]))
+            bhist.append(bc.breakout_history(fr))
     if not rows:
         sys.exit("No stock had enough real history to calculate, so the site was not changed.")
     # index lists, index levels and Nasdaq-wide sizes/sectors
@@ -333,13 +335,20 @@ def run(args):
         cal = dict(cal or {}, hz=bc.horizon_calibration(hzhist))
     if shist:
         cal = dict(cal or {}, setup=bc.setup_calibration(shist))
-    del hist, hzhist, shist
+    if bhist:
+        cal = dict(cal or {}, follow=bc.breakout_calibration(bhist))
+    del hist, hzhist, shist, bhist
     if not args.no_backtest:
         liq_syms = sorted(r[0] for r in rows if r[ci["liq"]])
         pick = np.random.default_rng(int(pd.Timestamp.now().strftime("%Y%m%d"))).permutation(len(liq_syms))[:PATTERN_SAMPLE]
         try:
             ph = bp.history_sample([prices[liq_syms[i]][0].to_numpy() for i in pick])
             cal = dict(cal or {}, pat=ph, pat_n=len(pick))
+            try:
+                sh = bt.signal_history([(prices[liq_syms[i]][0].to_numpy(), prices[liq_syms[i]][0].attrs.get("ohl_full")) for i in pick])
+                cal = dict(cal or {}, sig=sh)
+            except Exception as ex:
+                print("signal history check skipped (%s)" % type(ex).__name__)
         except Exception as ex:
             print("pattern history check skipped (%s)" % type(ex).__name__)
     asof = pd.Series([p[0].index[-1] for p in prices.values()]).mode().iloc[0]
