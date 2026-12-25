@@ -434,12 +434,76 @@ def parse_nasdaq_facts(payload):
 
 
 def nasdaq_facts():
-    """Market value and sector for nearly every listed stock in one free request. Returns {} if Nasdaq refuses."""
+    """Market value and sector for nearly every listed stock from Nasdaq's free screener download.
+
+    Tries one request for everything, then one request per exchange. Raises with the reason if all fail.
+    """
     import requests
-    r = requests.get(NASDAQ_SCREENER, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) BreakoutWatch/3.4", "Accept": "application/json, text/plain, */*",
-                                               "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"}, timeout=60)
-    r.raise_for_status()
-    return parse_nasdaq_facts(r.json())
+    hdr = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+           "Accept": "application/json, text/plain, */*", "Accept-Language": "en-US,en;q=0.9",
+           "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"}
+    urls = [NASDAQ_SCREENER] + [NASDAQ_SCREENER + "&exchange=" + x for x in ("nasdaq", "nyse", "amex")]
+    out, why = {}, []
+    for u in urls[:1]:
+        for attempt in range(2):
+            try:
+                r = requests.get(u, headers=hdr, timeout=45)
+                r.raise_for_status()
+                out = parse_nasdaq_facts(r.json())
+                if len(out) > 1000:
+                    return out
+                why.append("only %d rows" % len(out))
+            except Exception as ex:
+                why.append("%s %s" % (type(ex).__name__, str(ex)[:60]))
+            time.sleep(2)
+    for u in urls[1:]:
+        try:
+            r = requests.get(u, headers=hdr, timeout=45)
+            r.raise_for_status()
+            out.update(parse_nasdaq_facts(r.json()))
+        except Exception as ex:
+            why.append("%s %s" % (type(ex).__name__, str(ex)[:60]))
+    if len(out) > 1000:
+        return out
+    raise RuntimeError("; ".join(why[-3:]) or "no data")
+
+
+def yahoo_screener_facts(max_pages=45):
+    """Fallback: market value (and sector when given) for US-listed stocks from Yahoo's screener, largest first, 250 per page."""
+    import yfinance as yf
+    q = yf.EquityQuery("and", [yf.EquityQuery("eq", ["region", "us"]), yf.EquityQuery("gt", ["intradaymarketcap", 0])])
+    out = {}
+    for page in range(max_pages):
+        r = yf.screen(q, offset=page * 250, size=250, sortField="intradaymarketcap", sortAsc=False)
+        quotes = (r or {}).get("quotes") or []
+        if not quotes:
+            break
+        for x in quotes:
+            sym = str(x.get("symbol", "")).upper().replace(".", "-")
+            cap = _money(x.get("marketCap"))
+            if sym and cap:
+                out[sym] = (cap, norm_sector(x.get("sector")) if x.get("sector") else "")
+        time.sleep(0.5)
+    if len(out) < 500:
+        raise RuntimeError("only %d rows" % len(out))
+    return out
+
+
+def size_facts():
+    """Company sizes: Nasdaq first, Yahoo's screener second. Returns (facts, notes). Notes say what failed and why."""
+    notes = []
+    try:
+        f = nasdaq_facts()
+        return f, notes
+    except Exception as ex:
+        notes.append("Nasdaq size list unavailable (%s)" % str(ex)[:140])
+    try:
+        f = yahoo_screener_facts()
+        notes.append("Company sizes came from Yahoo's screener instead (%d stocks)" % len(f))
+        return f, notes
+    except Exception as ex:
+        notes.append("Yahoo screener sizes unavailable (%s %s)" % (type(ex).__name__, str(ex)[:100]))
+    return {}, notes
 
 
 WIKI_DOW = "https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average"

@@ -289,11 +289,9 @@ def run(args):
             lvl = 4000.0 * (i + 1) * np.exp(np.cumsum(rng_i.normal(0.0004, 0.009, len(idx_i))))
             ixp[iid] = (pd.Series(lvl, index=idx_i), pd.Series(np.ones(len(idx_i)), index=idx_i))
     else:
-        try:
-            nfacts = bs.nasdaq_facts()
-            print("Nasdaq screener download: %d stocks with size or sector" % len(nfacts))
-        except Exception as ex:
-            ixnotes.append("Nasdaq size list unavailable (%s)" % type(ex).__name__)
+        nfacts, nnotes = bs.size_facts()
+        ixnotes += nnotes
+        print("Company sizes: %d stocks%s" % (len(nfacts), "" if nfacts else " (none: " + "; ".join(nnotes) + ")"))
         try:
             ix_mem, n2 = bs.index_members(sp)
             ixnotes += n2

@@ -19,7 +19,7 @@ what actually happened after each kind of signal.
 import numpy as np
 import pandas as pd
 
-VERSION = "3.5.0"
+VERSION = "3.5.1"
 LIQ_PRICE = 5.0           # "liquid" = price at least this...
 LIQ_DOLLAR_VOL = 2_000_000  # ...and average daily dollars traded at least this
 TARGET_DAYS = 20          # how long a target is given to be reached
