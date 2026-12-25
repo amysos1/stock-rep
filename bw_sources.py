@@ -518,6 +518,9 @@ WIKI_DOW = "https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average"
 WIKI_NDX = "https://en.wikipedia.org/wiki/Nasdaq-100"
 
 
+DOW30 = "AAPL AMGN AMZN AXP BA CAT CRM CSCO CVX DIS GS HD HON IBM JNJ JPM KO MCD MMM MRK MSFT NKE NVDA PG SHW TRV UNH V VZ WMT".split()
+
+
 def _symbols_from_html(text, cols=("symbol", "ticker")):
     """(best set of tickers, number of tables seen) from the tables in one HTML page."""
     best, n = set(), 0
@@ -525,7 +528,7 @@ def _symbols_from_html(text, cols=("symbol", "ticker")):
         n += 1
         names = [" ".join(map(str, c)) if isinstance(c, tuple) else str(c) for c in t.columns]
         for idx, nm in enumerate(names):
-            if any(k in nm.lower() for k in cols):
+            if any(k in nm.lower() for k in cols) or True:
                 syms = set()
                 for x in t.iloc[:, idx].dropna():
                     s = re.sub(r"\[[^\]]*\]", "", str(x)).strip().upper().split(":")[-1].strip().replace(".", "-")
@@ -572,6 +575,10 @@ def index_members(sp):
             if lo <= len(syms) <= hi:
                 for t in syms:
                     members.setdefault(t, []).append(code)
+            elif code == "DJI":
+                for t in DOW30:
+                    members.setdefault(t, []).append(code)
+                notes.append("DJI: Wikipedia unreadable (%s), used the built-in Dow 30 list" % diag)
             else:
                 notes.append("%s list not found on Wikipedia (%s)" % (code, diag))
         except Exception as ex:
