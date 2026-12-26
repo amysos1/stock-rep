@@ -33,13 +33,14 @@ import pandas as pd
 import bw_core as bc
 import bw_patterns as bp
 import bw_trade as bt
+import bw_ai as bai
 import bw_feeds as bf
 import bw_sources as bs
 import bw_site
 
 COLS = ["sym", "name", "ex", "sp", "sec", "price", "d1", "d5", "d20", "score", "out", "st", "gap", "hi", "lo", "tgt", "tpct",
         "swing", "rsi", "vr5", "rank", "trend", "hist", "p", "o", "dv", "h52", "l52", "liq", "hz", "d252", "d480",
-        "bs", "ss", "stg", "pos", "rr", "e20", "r60", "tr", "pat", "cd", "sw", "dy", "ix", "etf", "mo"]
+        "bs", "ss", "stg", "pos", "rr", "e20", "r60", "tr", "pat", "cd", "sw", "dy", "ix", "etf", "mo", "ai"]
 MAX_CHARTS = 500
 MAX_LOOKUPS = 480
 LOOKUP_MINUTES = 30        # stop the Yahoo lookups after this long so a run never drags on
@@ -158,6 +159,14 @@ def demo_world(n=320):
 # --------------------------------------------------------------------- build
 
 
+def _hl(close):
+    """Last 120 daily highs, lows and opens when they line up with the closes, else (None, None)."""
+    f = getattr(close, "attrs", {}).get("ohl_full")
+    if f is not None and len(f["h"]) == len(close):
+        return f["h"][-120:], f["l"][-120:], f["o"][-120:]
+    return None, None, None
+
+
 def build_row(sym, close, vol, stocks, sp):
     fr = bc.readiness_frame(close, vol)
     if fr["score"].iloc[-1] != fr["score"].iloc[-1]:
@@ -191,7 +200,7 @@ def build_row(sym, close, vol, stocks, sp):
            num(sn["bs"], 1), num(sn["ss"], 1), sn["stg"], num(sn["pos"], 3), num(sn["rr"], 2), num(sn["e20"], 3), num(sn["r60"], 3), sn["tired"],
            bp.compact(pat, 2 if float(c.iloc[-1]) >= 10 else 4), cds,
            None if not sw else [num(sw["score"], 1), num(sw["stop"], 2), num(sw["tgt"], 2), num(sw["rr"], 1), sw["why"]],
-           None if not dy else [num(dy["score"], 1), dy["lean"], num(dy["mv"], 4), num(dy["rv"], 2), num(dy["adm"], 4), dy["why"]], [], 0, bt.oscillators(c.to_numpy()[-120:])]
+           None if not dy else [num(dy["score"], 1), dy["lean"], num(dy["mv"], 4), num(dy["rv"], 2), num(dy["adm"], 4), dy["why"]], [], 0, bt.oscillators(c.to_numpy()[-120:], vol.to_numpy()[-120:], *_hl(close)), None]
     return row, fr, (lv, sig, sf)
 
 
@@ -264,7 +273,7 @@ def run(args):
         sys.exit("No real prices could be loaded, so the site was not changed.")
 
     ci = dict((k, i) for i, k in enumerate(COLS))
-    rows, hist, hzhist, shist, bhist = [], [], [], [], []
+    rows, hist, hzhist, shist, aiparts = [], [], [], [], []
     for sym, (close, vol) in prices.items():
         try:
             row, fr, extra = build_row(sym, close, vol, stocks, sp)
@@ -280,7 +289,12 @@ def run(args):
             hist.append(bc.history_frame(fr))
             hzhist.append(bc.horizon_history(fr, extra[1]))
             shist.append(bc.setup_history(fr, extra[2]))
-            bhist.append(bc.breakout_history(fr))
+            if not args.no_ai:
+                try:
+                    aiparts.append(bai.samples(sym, fr, extra[2]["bs"]))
+                except Exception:
+                    if args.demo:
+                        raise
     if not rows:
         sys.exit("No stock had enough real history to calculate, so the site was not changed.")
     # index lists, index levels and Nasdaq-wide sizes/sectors
@@ -335,9 +349,16 @@ def run(args):
         cal = dict(cal or {}, hz=bc.horizon_calibration(hzhist))
     if shist:
         cal = dict(cal or {}, setup=bc.setup_calibration(shist))
-    if bhist:
-        cal = dict(cal or {}, follow=bc.breakout_calibration(bhist))
-    del hist, hzhist, shist, bhist
+    del hist, hzhist, shist
+    ai_scores, ai_eval = {}, None
+    if aiparts:
+        ai_scores, ai_eval = bai.run(aiparts, log=print)
+        print("AI methods: %d stocks scored%s" % (len(ai_scores), ", tested on the newest %d trading days" % ai_eval["meta"]["test_days"] if ai_eval else ""))
+        for r_ in rows:
+            r_[ci["ai"]] = ai_scores.get(r_[0])
+        if ai_eval:
+            cal = dict(cal or {}, ai=ai_eval)
+    del aiparts
     if not args.no_backtest:
         liq_syms = sorted(r[0] for r in rows if r[ci["liq"]])
         pick = np.random.default_rng(int(pd.Timestamp.now().strftime("%Y%m%d"))).permutation(len(liq_syms))[:PATTERN_SAMPLE]
@@ -345,7 +366,7 @@ def run(args):
             ph = bp.history_sample([prices[liq_syms[i]][0].to_numpy() for i in pick])
             cal = dict(cal or {}, pat=ph, pat_n=len(pick))
             try:
-                sh = bt.signal_history([(prices[liq_syms[i]][0].to_numpy(), prices[liq_syms[i]][0].attrs.get("ohl_full")) for i in pick])
+                sh = bt.signal_history([(prices[liq_syms[i]][0].to_numpy(), prices[liq_syms[i]][0].attrs.get("ohl_full"), prices[liq_syms[i]][1].to_numpy()) for i in pick[:150]])
                 cal = dict(cal or {}, sig=sh)
             except Exception as ex:
                 print("signal history check skipped (%s)" % type(ex).__name__)
@@ -359,6 +380,9 @@ def run(args):
     tired = sorted([r for r in live if r[ci["stg"]] == "T"], key=lambda r: -r[ci["ss"]])
     swing_l = sorted([r for r in live if r[ci["sw"]]], key=lambda r: -r[ci["sw"]][0])
     day_l = sorted([r for r in live if r[ci["dy"]]], key=lambda r: -r[ci["dy"]][0])
+    ai_b = sorted([r for r in live if r[ci["ai"]] and r[ci["ai"]][0] is not None and r[ci["st"]] == "i" and r[ci["etf"]] != 2], key=lambda r: -r[ci["ai"]][0])
+    ai_s = sorted([r for r in live if r[ci["ai"]] and r[ci["ai"]][2] is not None and r[ci["etf"]] != 2], key=lambda r: -r[ci["ai"]][2])
+    ai_d = sorted([r for r in live if r[ci["ai"]] and r[ci["ai"]][4] is not None and r[ci["dv"]] >= 10e6 and r[ci["etf"]] != 2], key=lambda r: -r[ci["ai"]][4])
     scanned = set(r[0] for r in rows)
     mentioned = [x for x, a in sorted(bf.by_stock(arts).items(), key=lambda kv: -len(kv[1])) if x in scanned]
 
@@ -481,7 +505,7 @@ def run(args):
     log_path = os.path.join(args.site, "signals.json")
     log = [] if args.demo else load_log(log_path)
     day = str(pd.Timestamp(asof).date())
-    today_picks = [("ready", r) for r in inside[:10]] + [("buy", r) for r in early[:10]] + [("sell", r) for r in tired[:10]] + [("swing", r) for r in swing_l[:8]] + [("day", r) for r in day_l[:8]]
+    today_picks = [("ready", r) for r in inside[:10]] + [("buy", r) for r in early[:10]] + [("sell", r) for r in tired[:10]] + [("swing", r) for r in swing_l[:8]] + [("day", r) for r in day_l[:8]] + [("aib", r) for r in ai_b[:8]] + [("ais", r) for r in ai_s[:8]] + [("aid", r) for r in ai_d[:8]]
     if not args.demo:
         for kind, r in today_picks:
             if any(e.get("date") == day and e.get("kind", "ready") == kind and e["sym"] == r[0] for e in log):
@@ -490,10 +514,14 @@ def run(args):
             tg = r[ci["tgt"]]
             if kind == "swing":
                 tg = r[ci["sw"]][2]
-            sc_val = r[sc_i] if sc_i is not None else r[ci["sw"]][0] if kind == "swing" else r[ci["dy"]][0]
+            if kind in ("aib", "ais", "aid"):
+                sc_val = round(100 * r[ci["ai"]][{"aib": 0, "ais": 2, "aid": 4}[kind]], 1)
+                tg = r[ci["ai"]][8] if kind != "aid" else None
+            else:
+                sc_val = r[sc_i] if sc_i is not None else r[ci["sw"]][0] if kind == "swing" else r[ci["dy"]][0]
             if kind == "buy" and r[ci["pat"]]:
                 tg = r[ci["pat"]][4]
-            log.append(dict(date=day, kind=kind, sym=r[0], score=sc_val, price=r[ci["price"]], tgt=None if kind in ("sell", "day") else tg))
+            log.append(dict(date=day, kind=kind, sym=r[0], score=sc_val, price=r[ci["price"]], tgt=None if kind in ("sell", "day", "aid") else tg))
     cutoff = str((pd.Timestamp(asof) - pd.Timedelta(days=90)).date())
     log = [e for e in log if e.get("date", "") >= cutoff][-1200:]
     shown = []
@@ -541,6 +569,7 @@ def main():
     ap.add_argument("--feeds", default="feeds.txt", help="websites to read recommendations from")
     ap.add_argument("--demo", action="store_true", help="practice data for previewing the design only")
     ap.add_argument("--no-backtest", action="store_true")
+    ap.add_argument("--no-ai", action="store_true", help="skip the AI methods")
     ap.add_argument("--no-open", action="store_true")
     ap.add_argument("--chunk", type=int, default=100, help="stocks per download batch")
     ap.add_argument("--pause", type=float, default=3.0, help="seconds to wait between retries")

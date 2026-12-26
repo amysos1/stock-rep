@@ -32,6 +32,14 @@ CATALOG = {
     "cup": ("Cup and handle", "u"),
     "ttop": ("Triple top", "d"), "tbot": ("Triple bottom", "u"), "rect": ("Rectangle", "e"),
     "bpen": ("Bull pennant", "u"), "rpen": ("Bear pennant", "d"),
+    "dmt": ("Diamond top", "d"), "dmb": ("Diamond bottom", "u"),
+    "mega": ("Broadening formation", "e"), "abw": ("Ascending broadening wedge", "d"), "dbw": ("Descending broadening wedge", "u"),
+    "chup": ("Rising channel", "u"), "chdn": ("Falling channel", "d"),
+    "isltop": ("Island reversal top", "d"), "islbot": ("Island reversal bottom", "u"),
+    "vbot": ("V-shaped bottom", "u"), "vtop": ("V-shaped top", "d"),
+    "adam": ("Adam and Eve double bottom", "u"), "aetop": ("Adam and Eve double top", "d"),
+    "drvtop": ("Three drives to a top", "d"), "drvbot": ("Three drives to a bottom", "u"),
+    "gart": ("Gartley harmonic", "e"), "bat": ("Bat harmonic", "e"), "bfly": ("Butterfly harmonic", "e"), "crab": ("Crab harmonic", "e"),
 }
 
 
@@ -593,6 +601,300 @@ def _pennant(c):
     return None
 
 
+# ------------------------------------------------------------ added in 3.8: more shapes
+
+def _lines_from(P, n):
+    return [(P[i][0], P[i][1], P[i + 1][0], P[i + 1][1], "s") for i in range(len(P) - 1)]
+
+
+def _prior(c, i, back=30):
+    return float(c[i] / c[max(0, i - back)] - 1)
+
+
+def _diamond(c, piv, top):
+    n, last = len(c), float(c[-1])
+    P = [q for q in piv[:-1] if q[0] >= n - 100]
+    if len(P) < 7:
+        return None
+    Q = P[-8:] if len(P) >= 8 else P[-7:]
+    sw = [abs(Q[i + 1][1] - Q[i][1]) for i in range(len(Q) - 1)]
+    m = int(np.argmax(sw))
+    if m < 2 or m > len(sw) - 3:
+        return None
+    if not all(sw[i + 1] >= sw[i] for i in range(m)) or not all(sw[i + 1] <= sw[i] for i in range(m, len(sw) - 1)):
+        return None
+    if sw[0] > 0.75 * sw[m] or sw[-1] > 0.6 * sw[m]:
+        return None
+    hi, lo = max(q[1] for q in Q), min(q[1] for q in Q)
+    if (hi - lo) / lo < 0.10 or not (30 <= Q[-1][0] - Q[0][0] <= 95) or n - 1 - Q[-1][0] > 25:
+        return None
+    pr = _prior(c, Q[0][0])
+    if (top and pr < 0.06) or ((not top) and pr > -0.06):
+        return None
+    lows, highs = [q[1] for q in Q if q[2] == "L"], [q[1] for q in Q if q[2] == "H"]
+    if top:
+        trig, stop = min(lows[-2:]), max(highs[-2:])
+        cross = _first_cross(c, trig, False, Q[-1][0] + 1)
+    else:
+        trig, stop = max(highs[-2:]), min(lows[-2:])
+        cross = _first_cross(c, trig, True, Q[-1][0] + 1)
+    if cross is None:
+        state = "f"
+        if (top and last < trig * 0.97) or ((not top) and last > trig * 1.03):
+            return None
+    else:
+        if n - 1 - cross > 5:
+            return None
+        state = "c"
+    tgt = trig - (hi - lo) if top else trig + (hi - lo)
+    lines = _lines_from(Q, n) + [(Q[-2][0], trig, n - 1, trig, "t")]
+    return _make(n, "dmt" if top else "dmb", state, trig, tgt, stop, 0.5, lines)
+
+
+def _broaden(c, piv):
+    """Highs getting higher while lows get lower (megaphone), or two rising / two falling lines that spread apart."""
+    n, last = len(c), float(c[-1])
+    P = [q for q in piv[:-1] if q[0] >= n - 100]
+    H, L = [q for q in P if q[2] == "H"][-3:], [q for q in P if q[2] == "L"][-3:]
+    if len(H) < 3 or len(L) < 3:
+        return None
+    s0 = min(H[0][0], L[0][0])
+    if n - 1 - max(H[-1][0], L[-1][0]) > 25 or n - 1 - s0 < 25:
+        return None
+    fh, fl = _fit(H), _fit(L)
+    if not fh or not fl:
+        return None
+    (sh, bh), (sl, bl) = fh, fl
+    x = n - 1
+    up_end, lo_end = sh * x + bh, sl * x + bl
+    wid0 = (sh * s0 + bh) - (sl * s0 + bl)
+    wid1 = up_end - lo_end
+    ref = float(np.mean([q[1] for q in H + L]))
+    if wid0 <= 0 or wid1 < 1.35 * wid0 or wid1 / ref < 0.08:
+        return None
+    # each swing must be bigger than the one before
+    if not (H[1][1] > H[0][1] and H[2][1] > H[1][1] and L[1][1] < L[0][1] and L[2][1] < L[1][1]) and not (sh > 0 and sl > 0 and sh > 1.3 * sl) and not (sh < 0 and sl < 0 and sl < 1.3 * sh):
+        return None
+    if (up_end - lo_end) <= 0 or last > up_end * 1.03 or last < lo_end * 0.97:
+        return None
+    height = wid1
+    lines = [(s0, sh * s0 + bh, n - 1, up_end, "s"), (s0, sl * s0 + bl, n - 1, lo_end, "s")]
+    hv, lv = [q[1] for q in H], [q[1] for q in L]
+    if sh > 0 and sl > 0:
+        if not (hv[0] < hv[1] < hv[2] and lv[0] < lv[1] < lv[2]):
+            return None
+        return _make(n, "abw", "f", lo_end, lo_end - height * 0.5, up_end, 0.5, lines)
+    if sh < 0 and sl < 0:
+        if not (hv[0] > hv[1] > hv[2] and lv[0] > lv[1] > lv[2]):
+            return None
+        return _make(n, "dbw", "f", up_end, up_end + height * 0.5, lo_end, 0.5, lines)
+    pr = _prior(c, s0)
+    bias = "d" if pr > 0.05 else "u" if pr < -0.05 else "e"
+    if bias == "u":
+        return _make(n, "mega", "f", up_end, up_end + height * 0.5, lo_end, 0.45, lines, "u")
+    return _make(n, "mega", "f", lo_end, lo_end - height * 0.5, up_end, 0.45, lines, bias)
+
+
+def _chan(c, piv):
+    """Two parallel lines sloping the same way, with at least three touches on one and two on the other."""
+    n, last = len(c), float(c[-1])
+    P = [q for q in piv[:-1] if q[0] >= n - 100]
+    H, L = [q for q in P if q[2] == "H"][-4:], [q for q in P if q[2] == "L"][-4:]
+    if len(H) < 3 or len(L) < 3 and len(H) + len(L) < 5 or len(L) < 2:
+        return None
+    s0 = min(H[0][0], L[0][0])
+    if n - 1 - s0 < 30 or n - 1 - max(H[-1][0], L[-1][0]) > 20:
+        return None
+    fh, fl = _fit(H), _fit(L)
+    if not fh or not fl:
+        return None
+    (sh, bh), (sl, bl) = fh, fl
+    ref = float(np.mean(c[s0:]))
+    slope = (sh + sl) / 2 / ref * 100
+    if abs(slope) < 0.12 or sh * sl <= 0 or abs(sh - sl) > 0.25 * max(abs(sh), abs(sl)):
+        return None
+    for q in H:
+        if abs(q[1] - (sh * q[0] + bh)) / ref > 0.025:
+            return None
+    for q in L:
+        if abs(q[1] - (sl * q[0] + bl)) / ref > 0.025:
+            return None
+    x = n - 1
+    up_end, lo_end = sh * x + bh, sl * x + bl
+    width = up_end - lo_end
+    if not (0.05 <= width / ref <= 0.25):
+        return None
+    seg = c[s0:]
+    xs = np.arange(s0, n)
+    if (seg > sh * xs + bh + 0.03 * ref).any() or (seg < sl * xs + bl - 0.03 * ref).any():
+        return None
+    lines = [(s0, sh * s0 + bh, n - 1, up_end, "s"), (s0, sl * s0 + bl, n - 1, lo_end, "s")]
+    if slope > 0:
+        return _make(n, "chup", "f", up_end, up_end + width, lo_end, 0.55, lines)
+    return _make(n, "chdn", "f", lo_end, lo_end - width, up_end, 0.55, lines)
+
+
+def _island(c):
+    """A jump of 4% or more, a few days at the new level, then a jump back (closing prices only, so gaps are approximated)."""
+    n, last = len(c), float(c[-1])
+    r = c[1:] / c[:-1] - 1
+    for up in (True, False):
+        j2 = [i for i in range(n - 12, n - 1) if (r[i] <= -0.04 if up else r[i] >= 0.04)]
+        for k in j2[::-1]:                      # r[k] is the move from bar k to bar k+1
+            for s in range(max(1, k - 9), k - 1):
+                if (r[s] >= 0.04 if up else r[s] <= -0.04) and 2 <= k - s <= 9:
+                    isl = c[s + 1:k + 1]
+                    base = float(c[s])
+                    if (up and isl.min() > base * 1.015 and c[k + 1] < base * 1.03) or ((not up) and isl.max() < base * 0.985 and c[k + 1] > base * 0.97):
+                        if n - 1 - (k + 1) > 5:
+                            continue
+                        top = float(isl.max() if up else isl.min())
+                        h = abs(top - base)
+                        trig = base
+                        tgt = base - h if up else base + h
+                        lines = [(s, base, k + 1, base, "t"), (s + 1, float(c[s + 1]), k, float(c[k]), "s")]
+                        return _make(n, "isltop" if up else "islbot", "c", trig, tgt, top, 0.55, lines)
+    return None
+
+
+def _vshape(c, top):
+    n, last = len(c), float(c[-1])
+    seg = c[-40:]
+    i = int(np.argmax(seg)) if top else int(np.argmin(seg))
+    ext = float(seg[i])
+    i += n - len(seg)
+    if n - 1 - i > 10 or n - 1 - i < 3:
+        return None
+    b0 = max(0, i - 12)
+    start = float(c[b0:i].max()) if not top else float(c[b0:i].min())
+    mv_in = (ext / start - 1) if top else (start / ext - 1)
+    if mv_in < 0.15:
+        return None
+    mv_out = (ext / last - 1) if top else (last / ext - 1)
+    if mv_out < 0.5 * mv_in * 0.5 or mv_out < 0.07:
+        return None
+    if top and last > ext * 0.97 or (not top) and last < ext * 1.03:
+        return None
+    jb = int(np.argmax(c[b0:i])) + b0 if not top else int(np.argmin(c[b0:i])) + b0
+    trig = start
+    height = abs(start - ext)
+    tgt = start - height if top else start + height
+    state = "c" if ((not top and last > trig) or (top and last < trig)) else "f"
+    return _make(n, "vtop" if top else "vbot", state, trig, tgt, ext, 0.5, [(jb, start, i, ext, "s"), (i, ext, n - 1, last, "s"), (jb, trig, n - 1, trig, "t")])
+
+
+def _adam_eve(c, piv, bottom):
+    """A double bottom (or top) whose first extreme is a sharp spike and whose second is a wide, rounded turn."""
+    d = _double(c, piv, bottom)
+    if not d:
+        return None
+    n = len(c)
+    typ = "L" if bottom else "H"
+    tri = piv[-3:] if piv[-1][2] == typ else piv[-4:-1]
+    if len(tri) < 3 or tri[0][2] != typ:
+        return None
+    a, e = tri[0], tri[2]
+
+    def width(i):
+        lv, k = c[i], 0
+        for j in range(i, max(0, i - 15), -1):
+            if abs(c[j] / lv - 1) > 0.02:
+                break
+            k += 1
+        for j in range(i + 1, min(n, i + 16)):
+            if abs(c[j] / lv - 1) > 0.02:
+                break
+            k += 1
+        return k
+    if width(a[0]) <= 3 and width(e[0]) >= 6:
+        out = dict(d)
+        out["key"], out["name"] = ("adam", CATALOG["adam"][0]) if bottom else ("aetop", CATALOG["aetop"][0])
+        out["conf"] = min(1.0, d["conf"] + 0.1)
+        return out
+    return None
+
+
+def _drives(c, piv, top):
+    n = len(c)
+    P = [q for q in piv[:-1] if q[0] >= n - 110]
+    want = ["L", "H", "L", "H", "L", "H"] if top else ["H", "L", "H", "L", "H", "L"]
+    for end in (len(P), len(P) - 1):
+        seq = P[end - 6:end] if end >= 6 else None
+        if seq and [q[2] for q in seq] == want:
+            break
+    else:
+        return None
+    v = [q[1] for q in seq]
+    if top:
+        d1, d2, d3 = v[1] - v[0], v[3] - v[2], v[5] - v[4]
+        c1, c2 = v[1] - v[2], v[3] - v[4]
+        ok = v[1] < v[3] < v[5] and v[2] < v[4]
+    else:
+        d1, d2, d3 = v[0] - v[1], v[2] - v[3], v[4] - v[5]
+        c1, c2 = v[2] - v[1], v[4] - v[3]
+        ok = v[1] > v[3] > v[5] and v[2] > v[4]
+    if not ok or min(d1, d2, d3) <= 0 or min(c1, c2) <= 0:
+        return None
+    if max(d1, d2, d3) / min(d1, d2, d3) > 1.5:
+        return None
+    if not (0.3 <= c1 / d1 <= 0.85 and 0.3 <= c2 / d2 <= 0.85):
+        return None
+    if n - 1 - seq[-1][0] > 12 or seq[-1][0] - seq[0][0] > 100 or abs(v[5] / v[0] - 1) < 0.10:
+        return None
+    trig = v[4]
+    last = float(c[-1])
+    if (top and last < trig * 0.96) or ((not top) and last > trig * 1.04):
+        return None
+    state = "c" if ((top and last < trig) or ((not top) and last > trig)) else "f"
+    tgt = v[0] if top else v[0]
+    stop = v[5]
+    lines = _lines_from(seq, n) + [(seq[4][0], trig, n - 1, trig, "t")]
+    return _make(n, "drvtop" if top else "drvbot", state, trig, tgt, stop, 0.55, lines)
+
+
+HARM = {  # key: (AB/XA range, BC/AB range, CD/BC range, AD/XA target)
+    "gart": ((0.58, 0.66), (0.382, 0.886), (1.13, 1.618), 0.786),
+    "bat": ((0.382, 0.5), (0.382, 0.886), (1.618, 2.618), 0.886),
+    "bfly": ((0.74, 0.82), (0.382, 0.886), (1.618, 2.24), 1.27),
+    "crab": ((0.382, 0.618), (0.382, 0.886), (2.24, 3.618), 1.618),
+}
+
+
+def _harmonic(c, piv):
+    n, last = len(c), float(c[-1])
+    P = [q for q in piv if q[0] >= n - 110]
+    if len(P) < 5:
+        return None
+    for end in (len(P), len(P) - 1):
+        if end < 5:
+            continue
+        X, A, B, C, D = P[end - 5:end]
+        if n - 1 - D[0] > 6 or D[0] - X[0] > 105:
+            continue
+        xa, ab, bc, cd, ad = A[1] - X[1], B[1] - A[1], C[1] - B[1], D[1] - C[1], D[1] - A[1]
+        if xa == 0 or ab == 0 or bc == 0:
+            continue
+        bull = X[2] == "L"
+        if abs(xa) / min(X[1], A[1]) < 0.06:
+            continue
+        r1, r2, r3, r4 = abs(ab / xa), abs(bc / ab), abs(cd / bc), abs(ad / xa) if bull else abs((D[1] - A[1]) / xa)
+        # AD/XA measured from A back toward X: retracement of XA
+        r4 = abs((A[1] - D[1]) / xa)
+        for key, (rg1, rg2, rg3, tg4) in HARM.items():
+            if rg1[0] - 0.03 <= r1 <= rg1[1] + 0.03 and rg2[0] <= r2 <= rg2[1] and rg3[0] - 0.05 <= r3 <= rg3[1] + 0.05 and abs(r4 - tg4) <= 0.07:
+                if bull and not (D[2] == "L"):
+                    continue
+                if (not bull) and not (D[2] == "H"):
+                    continue
+                trig = D[1] + (0.382 if bull else -0.382) * abs(C[1] - D[1]) * (1 if bull else 1)
+                trig = D[1] + 0.382 * (C[1] - D[1])
+                tgt = D[1] + 0.618 * (C[1] - D[1])
+                stop = D[1] - 0.1 * abs(xa) if bull else D[1] + 0.1 * abs(xa)
+                lines = _lines_from([X, A, B, C, D], n)
+                return _make(n, key, "f", trig, tgt, stop, 0.5, lines, "u" if bull else "d")
+    return None
+
+
 def find_patterns(close):
     """All patterns found in the last ~140 closes, best first. [] when there is not enough history."""
     c = np.asarray(close, dtype=float)[-WIN:]
@@ -604,13 +906,21 @@ def find_patterns(close):
     found = []
     for fn in (lambda: _double(c, piv, True), lambda: _double(c, piv, False), lambda: _hns(c, piv, True), lambda: _hns(c, piv, False),
                lambda: _channel(c, piv), lambda: _flag(c), lambda: _stairs(c, piv), lambda: _rounded(c, True), lambda: _rounded(c, False), lambda: _cup(c, piv),
-               lambda: _triple(c, piv, True), lambda: _triple(c, piv, False), lambda: _rect(c, piv), lambda: _pennant(c)):
+               lambda: _triple(c, piv, True), lambda: _triple(c, piv, False), lambda: _rect(c, piv), lambda: _pennant(c),
+               lambda: _diamond(c, piv, True), lambda: _diamond(c, piv, False), lambda: _broaden(c, piv), lambda: _chan(c, piv), lambda: _island(c),
+               lambda: _vshape(c, True), lambda: _vshape(c, False), lambda: _adam_eve(c, piv, True), lambda: _adam_eve(c, piv, False),
+               lambda: _drives(c, piv, True), lambda: _drives(c, piv, False), lambda: _harmonic(c, piv)):
         try:
             r = fn()
         except Exception:
             r = None
         if r:
             found.append(r)
+    ks = set(r['key'] for r in found)
+    if 'adam' in ks:
+        found = [r for r in found if r['key'] != 'dbot']
+    if 'aetop' in ks:
+        found = [r for r in found if r['key'] != 'dtop']
     found.sort(key=lambda r: -(r["conf"] + (0.2 if r["state"] == "c" else 0) - (0.3 if r["key"].startswith("stair") else 0)))
     return found
 
@@ -641,12 +951,13 @@ def history_sample(series_list, step=5, back=300, hor=(10, 21)):
             if top and top.get("tgt") is not None and top["bias"] in ("u", "d"):
                 fut = c[t + 1:t + h2 + 1]
                 lo_ = c[t]
+                kk = top["key"] if CATALOG[top["key"]][1] != "e" else top["key"] + "." + top["bias"]
                 if top["bias"] == "u" and top["tgt"] > lo_ * 1.005:
                     fr_ = (fut.max() - lo_) / (top["tgt"] - lo_)
-                    bykey.setdefault(top["key"], []).append(("u", fr_, c[t + h2] / lo_ - 1, top["tgt"] / lo_ - 1))
+                    bykey.setdefault(kk, []).append(("u", fr_, c[t + h2] / lo_ - 1, top["tgt"] / lo_ - 1))
                 elif top["bias"] == "d" and top["tgt"] < lo_ * 0.995:
                     fr_ = (lo_ - fut.min()) / (lo_ - top["tgt"])
-                    bykey.setdefault(top["key"], []).append(("d", fr_, c[t + h2] / lo_ - 1, top["tgt"] / lo_ - 1))
+                    bykey.setdefault(kk, []).append(("d", fr_, c[t + h2] / lo_ - 1, top["tgt"] / lo_ - 1))
     out = {}
     out["_keys"] = {}
     for k, v in bykey.items():

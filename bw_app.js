@@ -101,7 +101,19 @@
     cup: [[0, .8], [.1, .5], [.3, .15], [.5, .1], [.7, .2], [.85, .6], [.9, .78], [.95, .65], [1, .9]],
     tbot: [[0, .85], [.12, .15], [.28, .6], [.42, .15], [.58, .6], [.74, .15], [.9, .8], [1, .95]],
     rect: [[0, .2], [.1, .8], [.25, .2], [.4, .8], [.55, .2], [.7, .8], [.85, .2], [1, .95]],
-    bpen: [[0, .05], [.3, .85], [.4, .6], [.5, .8], [.6, .66], [.7, .76], [.8, .7], [1, .95]]
+    bpen: [[0, .05], [.3, .85], [.4, .6], [.5, .8], [.6, .66], [.7, .76], [.8, .7], [1, .95]],
+    dmt: [[0, .2], [.12, .55], [.25, .4], [.38, .9], [.5, .2], [.62, .85], [.72, .4], [.82, .65], [.9, .5], [1, .3]],
+    mega: [[0, .5], [.1, .6], [.2, .4], [.35, .75], [.5, .25], [.68, .9], [.85, .1], [1, .5]],
+    abw: [[0, .2], [.1, .35], [.2, .25], [.35, .55], [.45, .4], [.65, .8], [.75, .55], [1, .95]],
+    chup: [[0, .1], [.15, .4], [.25, .25], [.4, .55], [.5, .4], [.65, .7], [.75, .55], [1, .9]],
+    isl: [[0, .3], [.2, .35], [.22, .7], [.3, .78], [.4, .72], [.5, .78], [.52, .35], [.7, .3], [1, .2]],
+    vbot: [[0, .8], [.3, .5], [.5, .05], [.7, .5], [1, .85]],
+    adam: [[0, .85], [.1, .4], [.15, .05], [.2, .4], [.3, .6], [.45, .3], [.6, .1], [.75, .3], [.9, .65], [1, .8]],
+    drv: [[0, .1], [.15, .5], [.25, .3], [.4, .7], [.5, .5], [.65, .9], [.78, .55], [1, .3]],
+    gart: [[0, .1], [.25, .9], [.45, .41], [.65, .72], [.85, .27], [1, .45]],
+    bat: [[0, .1], [.25, .9], [.45, .54], [.65, .78], [.85, .19], [1, .4]],
+    bfly: [[0, .25], [.25, .95], [.45, .4], [.65, .75], [.85, .06], [1, .3]],
+    crab: [[0, .35], [.25, .95], [.45, .6], [.65, .85], [.85, 0], [1, .2]]
   };
   var PAT = {
     stairu: { n: 'Ascending staircase', b: 'u', k: 'Trend', y: .85, s: SH.stairu, what: 'Price keeps making higher highs and higher lows, like climbing steps.', read: 'An established uptrend. Traders try to buy the small pullbacks (the dips) instead of chasing the highs.', trig: 'There is no single trigger. The idea fails if price falls below the last higher low.' },
@@ -124,9 +136,28 @@
     rect: { n: 'Rectangle', b: 'e', k: 'Continuation', y: .8, s: SH.rect, what: 'Price bounces between a flat ceiling and a flat floor, touching each at least twice.', read: 'A pause. The break usually follows the trend that came before it.', trig: 'A close above the ceiling or below the floor, ideally on higher volume.' },
     bpen: { n: 'Bull pennant', b: 'u', k: 'Continuation', y: .76, s: SH.bpen, what: 'A sharp rise (the pole) followed by a small, tightening triangle.', read: 'A short rest in a strong run. Like a flag, but the pause narrows to a point.', trig: 'A close above the top of the pennant. The target adds the pole height.' },
     rpen: { n: 'Bear pennant', b: 'd', k: 'Continuation', y: .24, s: mir(SH.bpen), what: 'A sharp drop (the pole) followed by a small, tightening triangle.', read: 'A short pause in a strong fall.', trig: 'A close below the bottom of the pennant. The target subtracts the pole height.' },
+    dmt: { n: 'Diamond top', b: 'd', k: 'Reversal', y: .4, s: SH.dmt, what: 'After a rise, price swings get wider, then narrower, so the chart looks like a diamond.', read: 'Buyers and sellers fight harder, then run out of energy. A bearish turn.', trig: 'A close below the lower of the last two dips.' },
+    dmb: { n: 'Diamond bottom', b: 'u', k: 'Reversal', y: .6, s: mir(SH.dmt), what: 'After a fall, price swings get wider, then narrower, like a diamond.', read: 'Sellers and buyers fight harder, then run out of energy. A bullish turn.', trig: 'A close above the higher of the last two bounces.' },
+    mega: { n: 'Broadening formation', b: 'e', k: 'Reversal', s: SH.mega, what: 'Highs get higher while lows get lower, so swings keep widening (a megaphone).', read: 'Rising volatility and no clear winner. Often marks an unstable top or bottom.', trig: 'A close outside the line the price is leaving, in the direction the site shows.' },
+    abw: { n: 'Ascending broadening wedge', b: 'd', k: 'Reversal', s: SH.abw, what: 'Both lines slope up, but the upper line rises faster, so the gap keeps widening.', read: 'Price rises with more and more volatility. Often a bearish turn.', trig: 'A close below the lower line.' },
+    dbw: { n: 'Descending broadening wedge', b: 'u', k: 'Reversal', s: mir(SH.abw), what: 'Both lines slope down, but the lower line falls faster, so the gap keeps widening.', read: 'Price falls with more and more volatility. Often a bullish turn.', trig: 'A close above the upper line.' },
+    chup: { n: 'Rising channel', b: 'u', k: 'Trend', s: SH.chup, what: 'Price climbs between two parallel rising lines.', read: 'An orderly uptrend. Traders buy near the lower line and take profit near the upper line.', trig: 'A close above the upper line means the trend is speeding up. A close below the lower line means it is over.' },
+    chdn: { n: 'Falling channel', b: 'd', k: 'Trend', s: mir(SH.chup), what: 'Price falls between two parallel falling lines.', read: 'An orderly downtrend. Traders sell near the upper line.', trig: 'A close below the lower line means the fall is speeding up. A close above the upper line means it may be over.' },
+    isltop: { n: 'Island reversal top', b: 'd', k: 'Reversal', y: .33, s: SH.isl, what: 'Price jumps up, trades in a small island for a few days, then jumps back down to where it started.', read: 'Everyone who bought the jump is now underwater. A bearish turn. (Found from closing prices, so the jumps are 4% or more between closes.)', trig: 'The level the jump started from.' },
+    islbot: { n: 'Island reversal bottom', b: 'u', k: 'Reversal', y: .67, s: mir(SH.isl), what: 'Price jumps down, trades in a small island for a few days, then jumps back up to where it started.', read: 'Everyone who sold the drop was wrong-footed. A bullish turn.', trig: 'The level the drop started from.' },
+    vbot: { n: 'V-shaped bottom', b: 'u', k: 'Reversal', y: .8, s: SH.vbot, what: 'A sharp fall followed by an equally sharp recovery.', read: 'A panic low that reversed fast. These are hard to catch early and often retest the low.', trig: 'Price getting back to where the fall began.' },
+    vtop: { n: 'V-shaped top', b: 'd', k: 'Reversal', y: .2, s: mir(SH.vbot), what: 'A sharp rise followed by an equally sharp drop.', read: 'A blow-off high that reversed fast.', trig: 'Price falling back to where the rise began.' },
+    adam: { n: 'Adam and Eve double bottom', b: 'u', k: 'Reversal', y: .6, s: SH.adam, what: 'A double bottom where the first low is a sharp spike (Adam) and the second is a wide, rounded dip (Eve).', read: 'The rounded second low suggests selling has faded gently. Some traders prefer it to the plain double bottom.', trig: 'A close above the bounce between the two lows.' },
+    aetop: { n: 'Adam and Eve double top', b: 'd', k: 'Reversal', y: .4, s: mir(SH.adam), what: 'A double top where the first high is a sharp spike and the second is wide and rounded.', read: 'Buying fades gently at the same level twice. A bearish turn.', trig: 'A close below the dip between the two highs.' },
+    drvtop: { n: 'Three drives to a top', b: 'd', k: 'Reversal', y: .5, s: SH.drv, what: 'Three pushes up, each ending higher, with dips between them of similar size.', read: 'Buyers are running out of energy on the third push. A bearish turn.', trig: 'A close below the dip before the third push.' },
+    drvbot: { n: 'Three drives to a bottom', b: 'u', k: 'Reversal', y: .5, s: mir(SH.drv), what: 'Three pushes down, each ending lower, with bounces between them of similar size.', read: 'Sellers are running out of energy on the third push. A bullish turn.', trig: 'A close above the bounce before the third push.' },
+    gart: { n: 'Gartley harmonic', b: 'e', k: 'Harmonic', s: SH.gart, what: 'A five-point X-A-B-C-D zigzag where each leg retraces set Fibonacci fractions. D ends at about 78.6% of the X-A move.', read: 'Traders expect a turn at D. The direction shown on the stock is the way the turn is expected.', trig: 'The first bounce off D, a 38.2% retrace of the C-D leg. The idea fails beyond D.' },
+    bat: { n: 'Bat harmonic', b: 'e', k: 'Harmonic', s: SH.bat, what: 'A five-point zigzag like the Gartley, but B is a shallow pullback and D ends near 88.6% of X-A.', read: 'A deeper, tighter version of the Gartley turn.', trig: 'The first bounce off D. The idea fails beyond D.' },
+    bfly: { n: 'Butterfly harmonic', b: 'e', k: 'Harmonic', s: SH.bfly, what: 'A five-point zigzag where D extends beyond X, to about 127% of the X-A move.', read: 'A turn after an overshoot of the starting point.', trig: 'The first bounce off D. The idea fails well beyond D.' },
+    crab: { n: 'Crab harmonic', b: 'e', k: 'Harmonic', s: SH.crab, what: 'A five-point zigzag where D extends far beyond X, to about 161.8% of the X-A move.', read: 'The most stretched of the four. A turn after a deep overshoot.', trig: 'The first bounce off D. The idea fails well beyond D.' },
     cup: { n: 'Cup and handle', b: 'u', k: 'Continuation', y: .8, s: SH.cup, what: 'A bowl-shaped base followed by a small dip (the handle).', read: 'A recovery that pauses before trying for new highs. Bullish.', trig: 'A close above the rim of the cup.' }
   };
-  var PAT_ORDER = ['dbot', 'tbot', 'ihns', 'rbot', 'cup', 'asc', 'bflag', 'bpen', 'fwedge', 'stairu', 'rect', 'sym', 'dtop', 'ttop', 'hns', 'rtop', 'rwedge', 'desc', 'rflag', 'rpen', 'staird'];
+  var PAT_ORDER = ['dbot', 'tbot', 'ihns', 'rbot', 'cup', 'asc', 'bflag', 'bpen', 'fwedge', 'stairu', 'rect', 'sym', 'dtop', 'ttop', 'hns', 'rtop', 'rwedge', 'desc', 'rflag', 'rpen', 'staird', 'dmb', 'dbw', 'chup', 'islbot', 'vbot', 'adam', 'drvbot', 'dmt', 'abw', 'chdn', 'isltop', 'vtop', 'aetop', 'drvtop', 'mega', 'gart', 'bat', 'bfly', 'crab'];
   function patSvg(key, w, hgt) {
     var P = PAT[key], W = w || 150, H = hgt || 70, pad = 6;
     var svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': P.n + ' shape' });
@@ -150,7 +181,21 @@
     spin: CB.U.concat([[.5, .85, .15, .56]]), dragon: CB.D.concat([[.66, .67, .2, .665]]), gravest: CB.U.concat([[.5, .95, .49, .505]]),
     inside: [[.3, .9, .25, .8], [.6, .75, .45, .55]], nr4: [[.3, .9, .2, .8], [.7, .95, .5, .55], [.5, .85, .35, .75], [.6, .72, .52, .66]],
     gapup: [[.2, .4, .15, .35], [.55, .75, .5, .7]], gapdn: [[.8, .85, .6, .65], [.4, .45, .2, .25]],
-    soldiers: [[.3, .45, .28, .43], [.42, .6, .4, .58], [.57, .75, .55, .73]], crows: [[.8, .82, .65, .67], [.68, .7, .5, .52], [.53, .55, .35, .37]]
+    soldiers: [[.3, .45, .28, .43], [.42, .6, .4, .58], [.57, .75, .55, .73]], crows: [[.8, .82, .65, .67], [.68, .7, .5, .52], [.53, .55, .35, .37]],
+    in3u: [[.8, .82, .5, .52], [.6, .68, .58, .66], [.66, .9, .64, .88]], in3d: [[.5, .82, .48, .8], [.7, .72, .6, .62], [.62, .64, .4, .42]],
+    out3u: [[.62, .64, .5, .52], [.48, .8, .46, .78], [.78, .95, .76, .92]], out3d: [[.5, .62, .48, .6], [.64, .66, .4, .42], [.42, .44, .28, .3]],
+    babyu: [[.9, .92, .6, .62], [.45, .5, .4, .455], [.54, .88, .52, .85]], babyd: [[.3, .62, .28, .6], [.75, .8, .7, .755], [.68, .69, .38, .4]],
+    rise3: [[.3, .75, .28, .72], [.68, .7, .58, .6], [.62, .66, .52, .55], [.58, .64, .5, .52], [.55, .95, .53, .92]],
+    fall3: [[.8, .82, .35, .38], [.42, .5, .4, .48], [.46, .55, .45, .52], [.5, .55, .42, .46], [.44, .46, .05, .08]],
+    beltu: CB.D.concat([[.3, .8, .3, .76]]), beltd: CB.U.concat([[.8, .8, .3, .34]]),
+    kickb: [[.7, .71, .35, .36], [.8, .95, .79, .94]], kicks: [[.3, .65, .29, .64], [.25, .26, .05, .06]],
+    tristar: [[.5, .62, .4, .505], [.55, .66, .44, .555], [.5, .6, .4, .505]],
+    stick: CB.D.concat([[.8, .82, .55, .57], [.5, .85, .48, .82], [.85, .87, .54, .57]]), matlow: CB.D.concat([[.8, .82, .5, .52], [.62, .64, .49, .52]]),
+    pigeon: CB.D.concat([[.85, .87, .5, .52], [.78, .8, .6, .62]]), ldoji: [[.5, .95, .05, .505]],
+    cntu: CB.D.concat([[.85, .87, .55, .57], [.45, .6, .4, .575]]), cntd: CB.U.concat([[.4, .6, .38, .58], [.65, .67, .42, .585]]),
+    advblk: CB.U.concat([[.3, .52, .28, .5], [.45, .68, .43, .62], [.58, .85, .56, .68]]),
+    strkb: [[.9, .92, .7, .72], [.75, .77, .5, .52], [.55, .57, .3, .32], [.28, .98, .26, .95]], strks: [[.2, .42, .18, .4], [.38, .62, .36, .6], [.58, .8, .56, .78], [.82, .84, .1, .12]],
+    fvgu: [[.3, .4, .28, .38], [.38, .8, .36, .78], [.72, .9, .55, .85]], fvgd: [[.8, .82, .7, .72], [.72, .74, .28, .3], [.3, .5, .1, .15]]
   };
   var CDL = BW.cdl || {};
   var OSC = BW.osc || {};
@@ -671,6 +716,38 @@
         tcol('Swing trades: a few days to a few weeks', 'Needs an uptrend plus a trigger: a bullish chart pattern near its breakout level, a pullback to the rising 20-day average, a volume breakout, a MACD turn or a bullish candlestick. Shows a stop and a target.', SWS, 'swing', 'No liquid stock has a swing setup today.'),
         tcol('Day trades: busy stocks to watch tomorrow', 'Heavy volume, big daily range and a decision level. This site has no intraday prices, so it cannot tell you when to enter. It only says which stocks are active enough to be worth watching.', DYS, 'day', 'No liquid stock is unusually active today.')),
       h('p', { class: 'small muted', style: 'margin-top:8px', text: 'Day trading is risky and most people who try it lose money. Swing trades can gap past a stop overnight. Neither list is advice.' }));
+    var AIR = liquid.filter(function (r) { return r.ai && r.etf !== 2; });
+    var AIB = AIR.filter(function (r) { return r.ai[0] != null && r.st === 'i'; }).sort(function (a, b) { return b.ai[0] - a.ai[0]; });
+    var AIS = AIR.filter(function (r) { return r.ai[2] != null; }).sort(function (a, b) { return b.ai[2] - a.ai[2]; });
+    var AID = AIR.filter(function (r) { return r.ai[4] != null && r.dv >= 10e6; }).sort(function (a, b) { return b.ai[4] - a.ai[4]; });
+    function aiRow(r, k) {
+      var a = r.ai, p = k === 'b' ? a[0] : k === 's' ? a[2] : a[4], why = k === 'd' ? [] : (k === 'b' ? a[10] : a[11]) || [], sz = sizeOf(r.sym);
+      var human = k === 'b' ? (r.score >= 60) : k === 's' ? !!r.sw : !!r.dy;
+      var tip = r.name + '. The AI methods put this on the list because of ' + (why.length ? why.join(' and ') : 'its overall mix of chart measurements') + '. Estimated price in 10 trading days: ' + money(a[6]) + ' to ' + money(a[8]) + ' (middle ' + money(a[7]) + ').';
+      return h('li', { tabindex: 0, role: 'link', title: tip, onclick: function () { goSym(r.sym); }, onkeydown: function (e) { if (e.key === 'Enter') goSym(r.sym); } },
+        h('span', { class: 'sym', text: r.sym }),
+        h('span', { class: 'grow small' }, why.length ? why.join(' + ') : 'overall mix of chart measurements', h('span', { class: 'muted', text: ' · likely range ' + money(a[6]) + ' to ' + money(a[8]) })),
+        sz ? h('span', { class: 'hide-s' }, pillEl(sz, 'none', 'Company size by market value')) : null,
+        h('span', { class: 'n small', text: money(r.price) }),
+        human ? pillEl('human list too', 'mixed', 'The site\'s rule-based methods also like this stock') : null,
+        pillEl(Math.round(p * 100) + '%', 'up', k === 'b' ? 'Estimated chance of closing above its 20-day high within 10 trading days' : k === 's' ? 'Estimated chance of rising 2.5 typical daily moves before falling 1.5, within 10 trading days' : 'Estimated chance tomorrow closes up at least one typical daily move'));
+    }
+    function aicol(title, sub, list, k, empty) {
+      var xs = arrange(list, function (x) { return x; }), ul = h('ul', { class: 'list cmp' });
+      xs.forEach(function (r) { ul.appendChild(aiRow(r, k)); });
+      if (!xs.length) ul.appendChild(h('li', { class: 'muted', style: 'cursor:default', text: empty }));
+      return h('div', null, h('h3', { text: title }), h('p', { class: 'muted small', style: 'margin-top:2px', text: sub }), ul);
+    }
+    var aip = null;
+    if (AIR.length) {
+      aip = h('div', { class: 'panel' }, h('h2', { text: 'Based on AI methods' }),
+        h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'These lists come from models this site trains on its own real price history every run (no outside AI service). Each percentage is the model\'s estimated chance, not a promise. Hover a row for the reasons and the estimated price range for the next 10 trading days. "Human list too" means the site\'s rule-based methods also like the stock. The Track record tab shows whether the AI picks beat the human methods on days the models never saw.' }),
+        h('div', { class: 'grid2' },
+          aicol('These stocks are near a breakout', 'Still under their 20-day high. The percentage is the estimated chance of closing above it within 10 trading days.', AIB, 'b', 'No stock stands out today.'),
+          aicol('AI swing trades', 'The percentage is the estimated chance of rising 2.5 typical daily moves before falling 1.5, within 10 trading days.', AIS, 's', 'No stock stands out today.')),
+        h('div', { style: 'margin-top:12px' }, aicol('AI day trades: busy stocks to watch tomorrow', 'Needs $10 million or more traded a day. The percentage is the estimated chance tomorrow closes up at least one typical daily move. This site has no intraday prices, so it cannot time an entry.', AID, 'd', 'No stock stands out today.')),
+        h('p', { class: 'small muted', style: 'margin-top:8px', text: 'Models learn from the past, and markets change. Treat these as ideas to study, not instructions to trade.' }));
+    }
     var PENS = R.filter(function (r) { return !r.etf && r.price < 5 && r.dv >= 250000 && r.st === 'i'; }).sort(function (a, b) { return b.score - a.score; }).slice(0, 12);
     var pen = h('details', { class: 'panel soft' }, h('summary', { class: 'sym', style: 'cursor:pointer', text: 'Penny stocks under $5 (high risk): ' + R.filter(function (r) { return !r.etf && r.price < 5; }).length + ' scanned' }));
     var pul = h('ul', { class: 'list cmp' });
@@ -691,6 +768,7 @@
     if ((BW.ixnotes || []).length) el.appendChild(h('p', { class: 'notice', text: 'Data notes from the last update: ' + BW.ixnotes.join('. ') + '.' }));
     el.appendChild(ixs);
     el.appendChild(bsp);
+    if (aip) el.appendChild(aip);
     el.appendChild(tp);
     var ETFS = R.filter(function (r) { return r.etf === 1 && r.liq; });
     var ELIST = {
@@ -824,7 +902,7 @@
   }
 
   // ------------------------------------------------------------ SCREENER
-  var DEF = { mo: '', cdf: '', kind: '', prange: '', ix: '', pen: '', stg: '', pat: '', sec: '', q: '', liquid: true, ex: '', sp: false, scoreMin: 0, state: '', up: false, rsi: '', tpctMin: '', vr: '', rec: false, outlook: '', pmin: '', pmax: '', hz: '', hzside: '', preset: '', sort: 'score', dir: -1, page: 0 };
+  var DEF = { aim: '', mo: '', cdf: '', kind: '', prange: '', ix: '', pen: '', stg: '', pat: '', sec: '', q: '', liquid: true, ex: '', sp: false, scoreMin: 0, state: '', up: false, rsi: '', tpctMin: '', vr: '', rec: false, outlook: '', pmin: '', pmax: '', hz: '', hzside: '', preset: '', sort: 'score', dir: -1, page: 0 };
   var F = Object.assign({}, DEF);
   var PRESETS = [
     ['near', 'Near a breakout', { state: 'i', scoreMin: 55 }, function (r) { return r.gap <= 0.03; }, 'Not broken out yet, within 3% of the 20-day high, readiness 55+.'],
@@ -845,7 +923,7 @@
     score: function (r) { return r.score; }, sig: function (r) { return r.st === 'a' ? 100 : 100 - r.gap * 100; }, vs: function (r) { return r.price / r.hi - 1; },
     sq: function (r) { return 1 - r.rank; }, vr: function (r) { return r.vr5 == null ? -1 : r.vr5; }, rsi: function (r) { return r.rsi; },
     tpct: function (r) { return r.tpct; }, swing: function (r) { return r.swing == null ? -1 : r.swing; }, rec: function (r) { return (M[r.sym] || []).length; },
-    cap: function (r) { return CAPS[r.sym] == null ? null : CAPS[r.sym]; }, dvol: function (r) { return r.dv == null ? null : r.dv; }, swg: function (r) { return r.sw ? r.sw[0] : null; }, dyl: function (r) { return r.dy ? r.dy[0] : null; }
+    cap: function (r) { return CAPS[r.sym] == null ? null : CAPS[r.sym]; }, dvol: function (r) { return r.dv == null ? null : r.dv; }, swg: function (r) { return r.sw ? r.sw[0] : null; }, dyl: function (r) { return r.dy ? r.dy[0] : null; }, aib: function (r) { return r.ai && r.ai[0] != null ? r.ai[0] : null; }, ais: function (r) { return r.ai && r.ai[2] != null ? r.ai[2] : null; }, aid: function (r) { return r.ai && r.ai[4] != null ? r.ai[4] : null; }, aip: function (r) { return r.ai && r.price ? r.ai[7] / r.price - 1 : null; }
   };
   function applyFilter() {
     var q = F.q.trim().toUpperCase(), pr = PRESETS.filter(function (p) { return p[0] === F.preset; })[0];
@@ -865,6 +943,17 @@
       if (F.stg && r.stg !== F.stg) return false;
       if (F.sec && r.sec !== F.sec) return false;
       if (F.pat) { var pp = patOf(r); if (!pp || pp.key !== F.pat) return false; }
+      if (F.aim) {
+        var A = r.ai;
+        if (!A) return false;
+        if (F.aim === 'brk') { if (!(A[1] != null && A[1] >= 90 && r.st === 'i')) return false; }
+        else if (F.aim === 'sw') { if (!(A[3] != null && A[3] >= 90)) return false; }
+        else if (F.aim === 'day') { if (!(A[5] != null && A[5] >= 90 && r.dv >= 10e6)) return false; }
+        else if (F.aim === 'up') { if (!(A[9] === 'k' && A[7] >= r.price * 1.01)) return false; }
+        else if (F.aim === 'down') { if (!(A[9] === 'k' && A[7] <= r.price * 0.99)) return false; }
+        else if (F.aim === 'agree') { if (!(A[1] != null && A[1] >= 90 && r.st === 'i' && r.score >= 60)) return false; }
+        else if (F.aim === 'differ') { if (!(A[1] != null && A[1] >= 90 && r.st === 'i' && r.score < 40)) return false; }
+      }
       if (F.mo) {
         var mk = r.mo || [];
         if (F.mo === 'bull2') { if (mk.filter(function (k) { return OSC[k] && OSC[k][2] === 'turn'; }).length < 2) return false; }
@@ -919,7 +1008,7 @@
     function ctl(label, node) { return h('label', null, label, node); }
     function ordSel() {
       var O = [['score|-1', 'Readiness, highest first'], ['cap|1', 'Company size: smallest to largest'], ['cap|-1', 'Company size: largest to smallest'], ['price|1', 'Price: low to high'], ['price|-1', 'Price: high to low'],
-        ['bs|-1', 'Buy-low score'], ['ss|-1', 'Sell-high score'], ['swg|-1', 'Swing-trade score'], ['dyl|-1', 'Day-trade score'], ['dvol|-1', 'Dollars traded a day']];
+        ['bs|-1', 'Buy-low score'], ['ss|-1', 'Sell-high score'], ['swg|-1', 'Swing-trade score'], ['dyl|-1', 'Day-trade score'], ['aib|-1', 'AI breakout chance'], ['ais|-1', 'AI swing chance'], ['aid|-1', 'AI day-trade chance'], ['aip|-1', 'AI estimated 10-day change'], ['dvol|-1', 'Dollars traded a day']];
       var s2 = h('select', { 'aria-label': 'Order by' }), cur = F.sort + '|' + F.dir;
       O.forEach(function (o) { var op = h('option', { value: o[0], text: o[1] }); if (o[0] === cur) op.selected = true; s2.appendChild(op); });
       s2.addEventListener('change', function () { var p = s2.value.split('|'); F.sort = p[0]; F.dir = +p[1]; F.page = 0; paintResults(); });
@@ -950,6 +1039,7 @@
         ctl('Search', q), ctl('Exchange', sel('ex', exOpts)),
         ctl('Setup', sel('stg', [['', 'Any']].concat(Object.keys(STG).map(function (k) { return [k, STG[k][0]]; })))),
         ctl('Chart pattern', sel('pat', [['', 'Any']].concat(PAT_ORDER.map(function (k) { return [k, PAT[k].n]; })))),
+        ctl('AI methods', sel('aim', [['', 'Any'], ['brk', 'AI: near a breakout (top 10%)'], ['sw', 'AI: swing-trade pick (top 10%)'], ['day', 'AI: day-trade watch (top 10%)'], ['up', 'AI price estimate is up 1%+ in 10 days'], ['down', 'AI price estimate is down 1%+ in 10 days'], ['agree', 'AI and human breakout methods agree'], ['differ', 'AI likes it, human score does not']])),
         ctl('Momentum oscillator', sel('mo', [['', 'Any'], ['any', 'Any oscillator signal'], ['bull2', '2 or more buying-turn signals'], ['bear2', '2 or more cooling or overbought signals']]
           .concat(Object.keys(OSC).filter(function (k) { return OSC[k][2] === 'turn'; }).map(function (k) { return [k, 'Turning up: ' + OSC[k][0]]; }))
           .concat(Object.keys(OSC).filter(function (k) { return OSC[k][2] === 'zone'; }).map(function (k) { return [k, 'Zone: ' + OSC[k][0]]; }))
@@ -1101,6 +1191,16 @@
     if (r.price < 5) tags.appendChild(pillEl('Penny stock: high risk', 'down', 'Priced under $5'));
     pn.appendChild(tags);
     pn.appendChild(h('p', { style: 'margin-top:8px' }, h('a', { href: 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(r.ex === 'Index' ? ({ _SPX: 'SP:SPX', _DJI: 'DJ:DJI', _RUT: 'TVC:RUT', _IXIC: 'NASDAQ:IXIC', _NDX: 'NASDAQ:NDX' }[r.sym] || r.sym) : r.sym), target: '_blank', rel: 'noopener noreferrer', class: 'btn ghost', text: 'Open in TradingView (free)' })));
+    if (r.ai) {
+      var ai_ = r.ai, ap = function (x) { return x == null ? '-' : Math.round(x * 100) + '%'; };
+      pn.appendChild(h('h3', { style: 'margin-top:10px', text: 'AI methods' }));
+      pn.appendChild(h('div', { class: 'stack small' },
+        h('div', null, h('b', { text: 'Estimated chance of closing above its 20-day high within 10 trading days: ' }), h('span', { text: r.st === 'a' ? 'already above it' : ap(ai_[0]) }), ai_[1] != null && r.st !== 'a' ? h('span', { class: 'muted', text: ' (better than ' + Math.round(ai_[1]) + '% of stocks)' }) : null, (ai_[10] || []).length && r.st !== 'a' ? h('div', { class: 'muted', text: 'Main reasons: ' + ai_[10].join(' and ') + '.' }) : null),
+        h('div', null, h('b', { text: 'Swing-trade chance: ' }), h('span', { text: ap(ai_[2]) }), h('span', { class: 'muted', text: ' (rise 2.5 typical daily moves before falling 1.5, within 10 days)' }), (ai_[11] || []).length ? h('div', { class: 'muted', text: 'Main reasons: ' + ai_[11].join(' and ') + '.' }) : null),
+        h('div', null, h('b', { text: 'Next-day chance of closing up at least one typical daily move: ' }), h('span', { text: ap(ai_[4]) })),
+        h('div', null, h('b', { text: 'Estimated price in 10 trading days: ' }), h('span', { text: money(ai_[6]) + ' to ' + money(ai_[8]) + ' (middle ' + money(ai_[7]) + ')' }), h('span', { class: 'muted', text: ai_[9] === 'k' ? ' · from the most similar past days' : ' · from this stock\'s usual daily swings' })),
+        h('p', { class: 'muted', text: 'These come from models the site trains on its own price history. They are estimates, not promises. The Track record tab compares them with the human methods.' })));
+    }
     if ((r.mo || []).length) {
       var ow = h('div', { class: 'stack', style: 'margin-top:8px' });
       r.mo.forEach(function (k) { var d = OSC[k]; if (d) ow.appendChild(h('div', { class: 'small' }, h('b', { text: d[0] + ' ' }), pillEl(d[1] === 'u' ? 'Bullish lean' : 'Bearish lean', d[1] === 'u' ? 'up' : 'down'), h('div', { class: 'muted', text: d[3] }))); });
@@ -1330,7 +1430,7 @@
     var seg = h('div', { class: 'chips' });
     function paint() {
       seg.textContent = ''; body.textContent = '';
-      [['chart', 'Read a chart'], ['key', 'Key indicators'], ['score', 'How the score works'], ['bsl', 'Buy low, sell high'], ['pats', 'Chart patterns'], ['cdl', 'Candlesticks'], ['trd', 'Swing and day trades'], ['spr', 'Spreading money'], ['hz', 'Buy and sell signals'], ['words', 'Rating words'], ['high', 'How high?'], ['gloss', 'Glossary']].forEach(function (x) { seg.appendChild(h('button', { class: 'chip' + (LN.sec === x[0] ? ' on' : ''), type: 'button', text: x[1], onclick: function () { LN.sec = x[0]; paint(); } })); });
+      [['chart', 'Read a chart'], ['key', 'Key indicators'], ['score', 'How the score works'], ['bsl', 'Buy low, sell high'], ['pats', 'Chart patterns'], ['cdl', 'Candlesticks'], ['osc', 'Oscillators'], ['trd', 'Swing and day trades'], ['spr', 'Spreading money'], ['hz', 'Buy and sell signals'], ['words', 'Rating words'], ['high', 'How high?'], ['gloss', 'Glossary']].forEach(function (x) { seg.appendChild(h('button', { class: 'chip' + (LN.sec === x[0] ? ' on' : ''), type: 'button', text: x[1], onclick: function () { LN.sec = x[0]; paint(); } })); });
       if (LN.sec === 'chart') {
         var ex = R.filter(function (r) { return CH[r.sym] && r.liq && r.st === 'i'; }).sort(function (a, b) { return b.score - a.score; })[0] || R.filter(function (r) { return CH[r.sym]; })[0];
         body.appendChild(h('div', { class: 'panel' }, h('h3', { text: 'A real chart, step by step' }),
@@ -1370,7 +1470,7 @@
         body.appendChild(h('div', { class: 'panel stack' }, h('h3', { text: 'Chart patterns this site looks for' }),
           h('p', { class: 'small', text: 'The site looks for ' + PAT_ORDER.length + ' chart shapes. The first set follows the guide "11 chart patterns you should know" on forex.com: staircase, ascending, descending and symmetrical triangles, flag, wedge, double top, double bottom, head and shoulders, rounded top and bottom, and cup and handle. Added later: triple top and bottom, rectangle, and bull and bear pennants. The site checks each stock\'s last 6 months of closing prices and shows the best match. Purple dashed line = the trigger level.' }), gd,
           h('p', { class: 'small', text: 'General rules from the guide: wait one or two sessions after a break to see that it holds; for bullish shapes put the stop under the previous significant low, for bearish ones above the previous high; the usual target is the height of the pattern measured from the break.' }),
-          h('p', { class: 'notice', text: 'Finding patterns by computer is rough. It uses closing prices only, so the shapes are approximate, and similar shapes also appear in random price moves. The Track record tab shows what followed each kind of pattern in past data. Analysts catalog roughly 75 classical patterns, but many are near-duplicates, and some (diamonds, broadening formations, island reversals) are not detected here. With the candlestick formations the site uses ' + (PAT_ORDER.length + Object.keys(CNS).length) + ' shapes.' })));
+          h('p', { class: 'notice', text: 'Finding patterns by computer is rough. It uses closing prices only, so the shapes are approximate, and similar shapes also appear in random price moves. The Track record tab shows what followed each kind of pattern in past data. Analysts catalog roughly 75 classical patterns, but many are near-duplicates, and a few (such as flags with unusual angles, Elliott waves and trendline-only setups) are not detected here. With the candlestick formations the site uses ' + (PAT_ORDER.length + Object.keys(CNS).length) + ' shapes.' })));
       } else if (LN.sec === 'cdl') {
         var cg = h('div', { class: 'patgrid' });
         Object.keys(CNS).forEach(function (k) {
@@ -1378,8 +1478,19 @@
           cg.appendChild(h('div', { class: 'patcard' }, cdlSvg(k, 130, 70), h('div', { class: 'head' }, h('b', { text: d[0] }), pillEl(d[1] === 'u' ? 'Bullish' : d[1] === 'd' ? 'Bearish' : 'Either way', d[1] === 'u' ? 'up' : d[1] === 'd' ? 'down' : 'mixed')), h('p', { class: 'small', text: d[3] }), h('p', { class: 'small muted', text: d[4] })));
         });
         body.appendChild(h('div', { class: 'panel stack' }, h('h3', { text: 'Candlestick formations this site looks for' }),
-          h('p', { class: 'small', text: 'Each candle shows one day: the thick body runs from the open to the close (green = closed higher, red = closed lower) and the thin lines show the day\'s high and low. A formation is a short pattern of one to three candles that ends on the latest day. The site checks all ' + Object.keys(CNS).length + ' of these on every stock.' }), cg,
+          h('p', { class: 'small', text: 'Each candle shows one day: the thick body runs from the open to the close (green = closed higher, red = closed lower) and the thin lines show the day\'s high and low. A formation is a short pattern of one to five candles that ends on the latest day. The site checks all ' + Object.keys(CNS).length + ' of these on every stock.' }), cg,
           h('p', { class: 'notice', text: 'Analysts catalog 40 or more candlestick formations. These are the common ones, defined by rules on open, high, low and close and on the five days before. A single candle is a weak signal on its own. It counts for more at a level the chart already shows (a breakout line, a pullback to a moving average).' })));
+      } else if (LN.sec === 'osc') {
+        var og = h('div', { class: 'stack' });
+        [['turn', 'Turning up: momentum is changing direction'], ['zone', 'Zones: price is stretched far down or far up'], ['cool', 'Cooling: momentum is fading']].forEach(function (g) {
+          og.appendChild(h('h3', { style: 'margin-top:8px', text: g[1] }));
+          Object.keys(OSC).filter(function (k) { return OSC[k][2] === g[0]; }).forEach(function (k) {
+            og.appendChild(h('div', { class: 'small' }, h('b', { text: OSC[k][0] + ' ' }), pillEl(OSC[k][1] === 'u' ? 'Bullish lean' : 'Bearish lean', OSC[k][1] === 'u' ? 'up' : 'down'), h('div', { class: 'muted', text: OSC[k][3] })));
+          });
+        });
+        body.appendChild(h('div', { class: 'panel stack' }, h('h3', { text: 'Momentum oscillators this site checks' }),
+          h('p', { class: 'small', text: 'An oscillator turns price movement into a number that swings up and down, so you can see when a move is speeding up, slowing down or stretched. The site checks ' + Object.keys(OSC).length + ' signals built from 28 oscillators: RSI (with divergence), MACD, Stochastic, CCI, rate of change, StochRSI, TRIX, True Strength Index, Know Sure Thing, Awesome Oscillator, Coppock Curve, Aroon, Connors RSI, Money Flow Index, On-Balance Volume, Chaikin Money Flow, ADX/DMI, Ultimate Oscillator, Williams %R, Stochastic Momentum Index, Intraday Momentum Index, Detrended Price Oscillator, Elder-Ray, Elder Force Index, Ease of Movement, Fisher Transform, Disparity Index and the Vortex Indicator. Left out on purpose: PPO, Momentum and the Chande Momentum Oscillator, because they are the same signal as MACD, rate of change and RSI on a different scale, and would be counted twice. You can filter the Screener by any of them.' }), og,
+          h('p', { class: 'notice', text: 'Oscillators are calculated from daily prices (and volume where noted). Several of them agree with each other most of the time, so two signals from the same family count as one opinion. The Track record tab shows which signals reached a target in past data.' })));
       } else if (LN.sec === 'trd') {
         body.appendChild(h('div', { class: 'panel stack' }, h('h3', { text: 'How the swing and day-trade lists are chosen' }),
           h('p', { text: 'Swing trades last a few days to a few weeks. A stock needs an uptrend (20-day average above the 50-day, price above both, not overbought) and at least one trigger: a bullish chart pattern within 4% of its breakout level, a pullback to the rising 20-day average with RSI between 40 and 62, a close above the 20-day high on 1.5 times normal volume, a MACD turn up, or a bullish candlestick. Points: pattern up to 30, uptrend 15, pullback 20, volume breakout 25, MACD 10, candlestick 10, RSI 5. It needs 45 and a trigger. The stop is about 2.5 average daily moves below the price (3% to 12%), or the pattern\'s own fail level. The target is the pattern target, or twice the risk.' }),
@@ -1436,11 +1547,11 @@
     var el = h('div', { class: 'stack' }), body = h('div'), seg = h('div', { class: 'chips' });
     function paint() {
       seg.textContent = ''; body.textContent = '';
-      [['log', 'Past top picks'], ['hist', 'History check'], ['bsh', 'Buy low / sell high check'], ['pth', 'Pattern check'], ['tgt', 'Target check']].forEach(function (x) { seg.appendChild(h('button', { class: 'chip' + (TK.sec === x[0] ? ' on' : ''), type: 'button', text: x[1], onclick: function () { TK.sec = x[0]; paint(); } })); });
+      [['log', 'Past top picks'], ['hist', 'History check'], ['bsh', 'Buy low / sell high check'], ['pth', 'Pattern check'], ['tgt', 'Target check'], ['aic', 'AI vs human']].forEach(function (x) { seg.appendChild(h('button', { class: 'chip' + (TK.sec === x[0] ? ' on' : ''), type: 'button', text: x[1], onclick: function () { TK.sec = x[0]; paint(); } })); });
       if (TK.sec === 'log') {
         var log = (BW.log || []);
         if (!log.length) { body.appendChild(h('p', { class: 'notice', text: 'The log starts today. Each daily update saves that day\'s top picks with their price. Later updates show how each one did, using real prices. Come back in a week or two.' })); return; }
-        var tb = h('tbody'), wins = 0, done = 0, KL = { ready: ['Breakout-ready', 'watch'], buy: ['Buy-low', 'up'], sell: ['Sell-high', 'down'], swing: ['Swing', 'up'], day: ['Day watch', 'mixed'] };
+        var tb = h('tbody'), wins = 0, done = 0, KL = { ready: ['Breakout-ready', 'watch'], buy: ['Buy-low', 'up'], sell: ['Sell-high', 'down'], swing: ['Swing', 'up'], day: ['Day watch', 'mixed'], aib: ['AI near-breakout', 'up'], ais: ['AI swing', 'up'], aid: ['AI day watch', 'mixed'] };
         log.forEach(function (e) {
           var kd = e.kind || 'ready', ret = e.now != null ? e.now / e.price - 1 : null;
           var good = ret == null || kd === 'day' ? null : kd === 'sell' ? ret < 0 : ret > 0;
@@ -1451,6 +1562,41 @@
         });
         body.appendChild(h('div', { class: 'panel' }, h('h3', { text: 'How our past top picks did' }), h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'Every day the site saves its highest-scoring liquid stocks and their price that day. This table follows them with real prices afterward. ' + (done ? 'Of ' + done + ' picks older than 5 trading days, ' + wins + ' went the way the list said (up for breakout-ready, buy-low and swing, down for sell-high; day-watch rows are not scored because the site cannot see the day). ' : '') + 'Small numbers here mean little; the History check has far more data.' }),
           h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, ['Date', 'List', 'Stock', 'Score', 'Price then', 'Price now', 'Change', 'Best (sell: lowest) since', 'Target', 'Result'].map(function (t) { return h('th', { text: t }); }))), tb))));
+      } else if (TK.sec === 'aic') {
+        var AE = (BW.cal || {}).ai;
+        if (!AE) {
+          body.appendChild(h('div', { class: 'panel' }, h('h3', { text: 'AI methods against the human methods' }), h('p', { class: 'notice', text: 'There was not enough past data to test the AI methods this time.' })));
+        } else {
+          var M_ = AE.meta, pc1 = function (x) { return x == null ? '-' : (x * 100).toFixed(0) + '%'; };
+          body.appendChild(h('div', { class: 'panel' }, h('h3', { text: 'AI methods against the human methods' }),
+            h('p', { class: 'small', text: 'The AI methods are models this site trains on its own price history. To test them fairly, they learned only from older days and were then scored on the newest ' + M_.test_days + ' trading days they had never seen (' + M_.stocks.toLocaleString('en-US') + ' liquid stocks, ' + M_.n_train.toLocaleString('en-US') + ' practice days, ' + M_.n_test.toLocaleString('en-US') + ' test days). "Human methods" are the site\'s own rule-based scores. Each method picks its top 10% of test days, and we check what happened in the next ' + M_.horizon + ' trading days.' }),
+            h('p', { class: 'small muted', text: 'Hit rate is the share of picks where the thing happened. "vs everyone" divides that by the hit rate of all test days, so 1.0x means no better than picking at random. "Weeks it beat everyone" is the share of test weeks where the picks beat all stocks that same week: a method that wins most weeks is more consistent than one that wins a few big ones.' })));
+          (AE.tasks || []).forEach(function (tk) {
+            var trs = [h('tr', { class: 'soft' }, h('td', { text: 'Everyone (all test days)' }), h('td', { class: 'n', text: tk.base.n.toLocaleString('en-US') }), h('td', { class: 'n', text: pc1(tk.base.hit) }), h('td', { class: 'n', text: '1.0x' }), h('td', { class: 'n', text: pct(tk.base.ret, 1) }), h('td', { class: 'n', text: '-' }))];
+            tk.rows.forEach(function (rw) {
+              trs.push(h('tr', null, h('td', { style: 'white-space:nowrap' }, rw.kind === 'ai' ? h('b', { text: rw.name }) : h('span', { text: rw.name }), rw.used ? h('span', { class: 'muted small', text: '  (used for today\'s lists)' }) : null), h('td', { class: 'n', text: rw.n.toLocaleString('en-US') }), h('td', { class: 'n', text: pc1(rw.hit) }),
+                h('td', { class: 'n', text: rw.lift != null ? rw.lift.toFixed(2) + 'x' : '-' }), h('td', { class: 'n', text: pct(rw.ret, 1) }), h('td', { class: 'n', text: rw.weeks != null ? pc1(rw.weeks) : '-' })));
+            });
+            var hum = tk.rows.filter(function (x) { return x.kind === 'human'; }), aii = tk.rows.filter(function (x) { return x.kind === 'ai'; });
+            var bh = hum.length ? hum.reduce(function (a, b) { return b.hit > a.hit ? b : a; }) : null, ba = aii.length ? aii.reduce(function (a, b) { return b.hit > a.hit ? b : a; }) : null;
+            var verdict = bh && ba ? (ba.hit - bh.hit > 0.02 ? 'The best AI method beat the best human method by ' + ((ba.hit - bh.hit) * 100).toFixed(0) + ' points.' : bh.hit - ba.hit > 0.02 ? 'The best human method beat the best AI method by ' + ((bh.hit - ba.hit) * 100).toFixed(0) + ' points.' : 'The best AI method and the best human method finished within 2 points of each other, which is a tie.') : '';
+            body.appendChild(h('div', { class: 'panel', style: 'margin-top:14px' }, h('h3', { text: tk.title }),
+              h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, h('th', { text: 'Method' }), h('th', { class: 'r', text: 'Picks' }), h('th', { class: 'r', text: 'Hit rate' }), h('th', { class: 'r', text: 'vs everyone' }), h('th', { class: 'r', text: 'Avg change in 10 days' }), h('th', { class: 'r', text: 'Weeks it beat everyone' }))), h('tbody', null, trs))),
+              verdict ? h('p', { class: 'small', style: 'margin-top:8px', text: verdict }) : null));
+          });
+          var PE = AE.price;
+          if (PE) {
+            body.appendChild(h('div', { class: 'panel', style: 'margin-top:14px' }, h('h3', { text: 'Price estimates: how good were they?' }),
+              h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'The AI gives a likely range for the price 10 trading days ahead: the middle is the typical result of the 150 most similar past days, and the range is the 25th to 75th percentile of those days. A well-built range should hold the real price about half the time.' }),
+              h('div', { class: 'tw' }, h('table', null, h('thead', null, h('tr', null, h('th', { text: 'Check' }), h('th', { class: 'r', text: 'Result' }))), h('tbody', null,
+                h('tr', null, h('td', { text: 'Real price landed inside the AI range (ideal: about 50%)' }), h('td', { class: 'n', text: pc1(PE.coverage) })),
+                h('tr', null, h('td', { text: 'Average miss of the AI middle estimate' }), h('td', { class: 'n', text: pct(PE.mae_ai, 2) })),
+                h('tr', null, h('td', { text: 'Average miss if you simply assume the price stays the same' }), h('td', { class: 'n', text: pct(PE.mae_zero, 2) })),
+                h('tr', null, h('td', { text: 'Average miss if you assume the usual drift' }), h('td', { class: 'n', text: pct(PE.mae_drift, 2) }))))),
+              h('p', { class: 'small', style: 'margin-top:8px', text: PE.mae_ai < PE.mae_zero * 0.98 ? 'The AI middle estimate missed by less than "price stays the same", but the gap is small. Next-10-day prices are mostly unpredictable.' : 'The AI middle estimate did not clearly beat "price stays the same". That is common: short-term prices are mostly unpredictable, so treat the range as a guide to how far a stock might move, not where it will land.' })));
+          }
+          body.appendChild(h('p', { class: 'notice', style: 'margin-top:14px', text: 'Read this carefully. Average change is not adjusted for risk: a method that picks wilder stocks shows bigger moves in both directions. Breakout questions are partly easy: a stock closer to its high is more likely to cross it, and every method knows that. The swing and day questions are much harder, and gaps of a few points can be noise. This test uses about 2 years of data, which is one market mood. The Past top picks tab keeps a log of each day\'s AI and human picks and checks them as real days pass, which is the fairest test of all.' }));
+        }
       } else if (TK.sec === 'tgt') {
         var CT = BW.cal || {}, nm = 20;
         function trow(name, n, reach, near, up, tg, tone_) {
@@ -1465,8 +1611,8 @@
         // patterns
         var PK = CT.pat && CT.pat._keys, prow = [], best = [];
         if (PK) {
-          Object.keys(PK).filter(function (k) { return PK[k].n >= nm && PAT[k]; }).sort(function (a, b) { return (PK[b].reach + PK[b].near) - (PK[a].reach + PK[a].near); }).forEach(function (k) {
-            var d = PK[k]; prow.push(trow(PAT[k].n + (d.bias === 'u' ? ' (bullish)' : ' (bearish: counts a fall)'), d.n, d.reach, d.near, d.moved, d.tg)); if (d.n >= 40) best.push([PAT[k].n, d.reach + d.near]);
+          Object.keys(PK).filter(function (k) { return PK[k].n >= nm && PAT[k.split('.')[0]]; }).sort(function (a, b) { return (PK[b].reach + PK[b].near) - (PK[a].reach + PK[a].near); }).forEach(function (k) {
+            var d = PK[k]; prow.push(trow(PAT[k.split('.')[0]].n + (d.bias === 'u' ? ' (bullish)' : ' (bearish: counts a fall)'), d.n, d.reach, d.near, d.moved, d.tg)); if (d.n >= 40) best.push([PAT[k.split('.')[0]].n + (d.bias === 'u' ? ' (bullish)' : ' (bearish)'), d.reach + d.near]);
           });
         }
         body.appendChild(h('div', { class: 'panel' }, h('h3', { text: 'Which chart patterns reach their target?' }),
@@ -1490,12 +1636,6 @@
           h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'Same test for the buy-low score, using the chart target above the 20-day high, within 20 trading days. "Ended above" compares the price 21 days later with the price on the day.' }),
           S2 ? ttable(srow) : h('p', { class: 'notice', text: 'There was not enough past data to build this table this time.' }),
           h('p', { class: 'notice', style: 'margin-top:10px', text: 'How to read this honestly: a target that is close is reached more often than a far one, so compare the "Typical target distance" column too. A group is only worth trusting if it beats the "every day" or "all stocks" row by a clear margin and has many days behind it. About 2 years of free history is one market mood, and neighbouring days overlap, so treat gaps of a few points as noise.' })));
-        // after the breakout
-        var FW = CT.follow;
-        body.appendChild(h('div', { class: 'panel', style: 'margin-top:14px' }, h('h3', { text: 'After the breakout: what shows a stock is on its way to the target?' }),
-          h('p', { class: 'small muted', style: 'margin:4px 0 8px', text: 'The site found every past day when a stock first closed above its 20-day high' + (FW && FW.n ? ' (' + FW.n.toLocaleString('en-US') + ' times)' : '') + ' and checked the next 20 trading days against the chart target. The groups show which things true on that day went with more follow-through. The "still above the level 3 days later" row is the one signal you can check yourself after the breakout: it is counted from day 3, so it only includes the part of the move still ahead.' }),
-          FW ? ttable(FW.groups.map(function (g) { return trow(g.name, g.n, g.reach, g.near, g.up, g.tg, g.bold); })) : h('p', { class: 'notice', text: 'There was not enough past data to build this table this time.' }),
-          h('p', { class: 'notice', style: 'margin-top:10px', text: 'The site already marks stocks that are above the level and not stretched as "Holding above the breakout" on the Setup column. Use this table to see whether volume, trend and the 3-day hold are worth waiting for before you act.' })));
         // oscillators and candlesticks
         var SG = CT.sig;
         function sigRows(grp, names) {

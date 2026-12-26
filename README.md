@@ -1,4 +1,4 @@
-# Breakout Watch, version 3.6.1
+# Breakout Watch, version 4.0.0
 
 A free stock study site. Real prices only. It scans every common stock listed on a US exchange,
 scores each one for breakout readiness, draws charts, explains every line, and reads several
@@ -14,7 +14,7 @@ finance sites' public headlines for stock recommendations.
 3. Commit the upload (it replaces the old files with the same names).
 4. Go to **Actions > Update site > Run workflow**. This first run takes longer than before
    (about 50 to 110 minutes now that ETFs are scanned too, because it also looks up news and company sizes stock by stock; the 180-minute limit in update-site.yml is enough) because it loads prices for thousands of stocks.
-5. When the run has a green check, reload your site. The version number (v3.6.1) is shown at the
+5. When the run has a green check, reload your site. The version number (v4.0.0) is shown at the
    top of every page and in the footer.
 
 Optional: `update-site.yml` in this folder adds a 3-hour time limit and the feeds file. Your current
@@ -48,3 +48,6 @@ headlines stock by stock on Yahoo Finance. Some addresses are unverified guesses
 - **Track record**: past top picks followed with real prices, and history checks of every score, of the week and month signals, of the buy-low / sell-high rules, and of the chart patterns.
 
 For learning only. Not financial advice.
+
+## AI methods (v4.0.0)
+The site trains small statistical models (logistic regression plus "look-alike days") on its own real price history every run. No outside AI service, no paid data. Output: chance of closing above the 20-day high within 10 days, swing-trade chance, next-day-move chance, and an estimated 10-day price range. Find them in Screener > "AI methods", Today > "Based on AI methods", Stock page > "AI methods", and Track record > "AI vs human" (tested on the newest 40% of days the models never saw). Use `--no-ai` to skip. Not financial advice.
