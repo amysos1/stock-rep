@@ -1170,6 +1170,32 @@
     pn.appendChild(h('p', { class: 'small muted', style: 'margin-top:8px', text: 'The guide\'s general rules: wait one or two sessions after the break to confirm it, put the stop beyond the pattern\'s last high (bearish shapes) or last low (bullish shapes), and measure the target by projecting the pattern\'s height from the break. The site finds shapes in closing prices only, so lines are approximate. Shapes appear in random price moves too, so check the Track record tab to see how they did.' }));
     return pn;
   }
+
+  function orderIdeas(r) {
+    var p = r.price, bp_ = bullPat(r), trig = bp_ && bp_.trig != null ? bp_.trig : r.hi, fail = bp_ && bp_.stop != null && bp_.stop < p ? bp_.stop : r.lo, tg = bp_ && bp_.tgt != null ? bp_.tgt : r.tgt;
+    var v = r.dy && r.dy[4] ? r.dy[4] : 0.02;
+    var trail = Math.min(0.15, Math.max(0.03, v * 2.5));
+    var above = r.st === 'a' || (trig != null && p > trig);
+    var pull = Math.max(fail != null ? fail * 1.01 : 0, p * (1 - Math.max(0.02, v * 1.5)));
+    var rows = [];
+    function row(k, price, why) { rows.push([k, price, why]); }
+    var tp = tg != null && tg > p ? tg : p * (1 + v * 5);
+    row('Limit buy', money(pull), 'Waits for a dip. Fills at this price or lower. Set just above the recent low so a deeper fall is not chased.');
+    if (trig != null && !above) {
+      row('Stop order buy', 'stop ' + money(trig * 1.002), 'Becomes a market buy if price trades up to the breakout level. You buy strength.');
+      row('Stop limit order buy', 'stop ' + money(trig * 1.002) + ', limit ' + money(trig * 1.012), 'Same trigger, but never pays more than the limit. It may not fill if price jumps past it.');
+    } else {
+      row('Stop order buy', 'not needed', 'It is already above its breakout level (' + (trig != null ? money(trig) : 'n/a') + '). Chasing here means a larger loss if it falls back.');
+    }
+    row('Trailing stop order buy', Math.round(trail * 100) + '%' + ' above its lowest price', 'For a stock still falling. The buy fires when price bounces ' + Math.round(trail * 100) + '%' + ' off its low, so you do not catch the bottom.');
+    row('Limit sell (take profit)', money(tp), tg != null && tg > p ? 'The measured-move target. Fills at this price or higher.' : 'No target above the price, so this is about 5 typical daily moves up.');
+    row('Stop order sell (stop loss)', 'stop ' + money(fail), 'Becomes a market sell if price falls to the failure level (' + pct(fail / p - 1, 0) + '). Can fill lower in a gap.');
+    row('Stop limit order sell', 'stop ' + money(fail), 'Limit ' + money(fail * 0.99) + '. Sells no lower than the limit, but may not sell at all if price gaps through it.');
+    row('Trailing stop order sell', Math.round(trail * 100) + '%' + ' below its highest price', 'The stop rises with the price and never falls. Wider for jumpier stocks (this one: about ' + (v * 100).toFixed(1) + '% a day).');
+    var t = h('table', { class: 'tbl' }, h('thead', null, h('tr', null, h('th', { text: 'Order' }), h('th', { text: 'Idea' }), h('th', { text: 'What it does' }))), h('tbody'));
+    rows.forEach(function (x) { t.lastChild.appendChild(h('tr', null, h('td', { text: x[0] }), h('td', { text: x[1] }), h('td', { class: 'small muted', text: x[2] }))); });
+    return h('div', null, h('h3', { style: 'margin-top:10px', text: 'Order ideas' }), h('div', { style: 'overflow-x:auto' }, t), h('p', { class: 'small muted', text: 'Levels come from the chart (breakout level, recent low, target) and the stock\'s usual daily move. They are starting points for learning, not advice. Place orders at your own broker and check each fill rule there.' }));
+  }
   function stockExtras(r, hd) {
     var pn = h('div', { class: 'panel' }, h('h3', { text: 'Trade and hold plan' }));
     var bp_ = patOf(r), bull = bp_ && bp_.bias === 'u', stop = bull && bp_.stop != null && bp_.stop < r.price ? bp_.stop : r.lo, avg = r.price / (1 + r.e20);
@@ -1182,6 +1208,7 @@
     li('Time check: if it has not moved toward its target within about ' + days + ' trading days, re-check why you own it.');
     if (hd.c === 'up' && /year|months/.test(hd.t) && hzTotal(r, 2) != null) li('Windows of 6 months or more need a monthly review: re-check if its year signal turns from buy to neutral or sell.');
     pn.appendChild(u);
+    pn.appendChild(orderIdeas(r));
     if (r.sw) pn.appendChild(h('p', { class: 'small', style: 'margin-top:6px' }, h('b', { text: 'Swing-trade reading: ' }), r.sw[4].map(function (w) { return w[1]; }).join('; ') + '. Stop ' + money(r.sw[1]) + ', target ' + money(r.sw[2]) + '.'));
     if (r.dy) pn.appendChild(h('p', { class: 'small', style: 'margin-top:6px' }, h('b', { text: 'Day-trade watch: ' }), r.dy[5].map(function (w) { return w[1]; }).join('; ') + '. Daily data only, so no entry timing.'));
     if (!r.sw && !r.dy) pn.appendChild(h('p', { class: 'small muted', style: 'margin-top:6px', text: 'It is not on the swing-trade or day-trade list today.' }));
